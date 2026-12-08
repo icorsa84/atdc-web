@@ -3009,7 +3009,7 @@ function _pilotoTrasInforme() {
   let ofrecida = false;
   try { ofrecida = !!localStorage.getItem(`atdc_encuesta_ofrecida_${PARTICIPANTE.id}`); localStorage.setItem(`atdc_encuesta_ofrecida_${PARTICIPANTE.id}`, '1'); } catch (e) {}
   if (ofrecida) return;
-  agentMsg(`🎉 **¡Terminaste tu Informe Final!** ${st.en_piloto ? 'Como parte del programa piloto, ' : ''}¿nos regalas 3 minutos para contarnos cómo te fue? Tu opinión decide qué mejoramos primero.`,
+  agentMsg(`🎉 **¡Terminaste tu Informe Final!** ${st.en_piloto ? 'Como parte del programa piloto, ' : ''}¿nos regalas 1 minuto (5 preguntas) para contarnos cómo te fue? Tu opinión decide qué mejoramos primero.`,
     [{ label: '⭐ Responder la encuesta', action: () => _abrirEncuestaFinal() }]);
   if (st.en_piloto) window._encuestaAlCerrarInforme = true;   // se abre sola al cerrar el informe
 }
@@ -3033,28 +3033,23 @@ function _abrirEncuestaFinal() {
     </div>
     ${extremos ? `<div style="display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);margin-top:3px;"><span>${extremos[0]}</span><span>${extremos[1]}</span></div>` : ''}`;
   const area = (id, ph, val) => `<textarea id="${id}" maxlength="2000" placeholder="${ph}" style="width:100%;min-height:62px;padding:8px 10px;border-radius:8px;border:1px solid var(--border2);background:var(--bg);color:var(--text);font:inherit;font-size:.85rem;box-sizing:border-box;">${escHtml(val || '')}</textarea>`;
+  // Encuesta NPS de 5 preguntas (REQ-ENCUESTA-NPS). Solo la 1 es obligatoria.
   const ov = _modalPassword('_encuestaModal', '⭐ ¿Cómo te fue con ATDC?', `
-    <p style="font-size:.8rem;color:var(--muted);margin:0 0 4px;">Toma unos 3 minutos. Solo la ve el equipo de ATDC y sirve para mejorar la plataforma.</p>
-    ${lbl('1. En general, ¿qué nota le pones a ATDC?', 'Escala de 1 a 7')}${escala('nota', 1, 7, e.nota, ['1 · muy malo', '7 · excelente'])}
-    ${lbl('2. ¿Qué tan probable es que recomiendes ATDC a un colega o amigo?')}${escala('recomendaria', 0, 10, e.recomendaria, ['0 · nada probable', '10 · muy probable'])}
-    ${lbl('3. ¿Qué tan fácil fue usarlo?')}${escala('facilidad', 1, 5, e.facilidad, ['1 · muy difícil', '5 · muy fácil'])}
-    ${lbl('4. ¿Qué tan útil te resultó cada parte?', '1 = nada útil · 5 = muy útil')}
-    <div style="display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;">
-      ${mods.map(m => `<label for="_enc_u_${m.id}" style="font-size:.8rem;color:var(--text);">${escHtml(m.nombre)}</label>
-        <select id="_enc_u_${m.id}" data-mod="${m.id}" class="_enc_util" style="padding:6px 8px;border-radius:7px;border:1px solid var(--border2);background:var(--bg);color:var(--text);">
-          <option value="">Elegir</option><option value="0" ${util[m.id] === 0 ? 'selected' : ''}>No lo usé</option>
-          ${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${util[m.id] === n ? 'selected' : ''}>${n}</option>`).join('')}
-        </select>`).join('')}
-    </div>
-    ${lbl('5. ¿Pagarías por un servicio así?')}
+    <p style="font-size:.8rem;color:var(--muted);margin:0 0 4px;">5 preguntas, menos de 1 minuto. Solo la ve el equipo de ATDC y sirve para mejorar la plataforma.</p>
+    ${lbl('1. ¿Qué tan probable es que recomiendes ATDC a un amigo o colega?')}${escala('recomendaria', 0, 10, e.recomendaria, ['0 · nada probable', '10 · muy probable'])}
+    ${lbl('2. ¿Cuál es la razón principal de tu nota?', 'Opcional')}${area('_enc_razon', 'Cuéntanos en una o dos frases', e.razon || e.lo_mejor)}
+    ${lbl('3. ¿Qué parte te sirvió más?', 'Opcional')}
+    <select id="_enc_fav" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border2);background:var(--bg);color:var(--text);font:inherit;font-size:.85rem;">
+      <option value="">Elegir…</option>
+      ${mods.map(m => `<option value="${m.id}" ${e.modulo_favorito === m.id ? 'selected' : ''}>${escHtml(m.nombre)}</option>`).join('')}
+      <option value="ninguno" ${e.modulo_favorito === 'ninguno' ? 'selected' : ''}>Ninguna en especial</option>
+    </select>
+    ${lbl('4. ¿Qué deberíamos mejorar primero?', 'Opcional')}${area('_enc_mejorar', 'Lo que te faltó, lo que cambiarías o algún error que viste', e.mejorar)}
+    ${lbl('5. ¿Pagarías por un servicio así?', 'Opcional')}
     <div role="radiogroup" aria-label="¿Pagarías?" style="display:flex;gap:6px;">
       ${[['sí', 'Sí'], ['tal vez', 'Tal vez'], ['no', 'No']].map(([o, t]) => `<label style="flex:1;"><input type="radio" name="_enc_pagaria" value="${o}" ${e.pagaria === o ? 'checked' : ''} style="position:absolute;opacity:0;width:1px;height:1px;"><span class="_enc_op" style="display:block;text-align:center;padding:7px 0;border-radius:8px;border:1px solid var(--border2);cursor:pointer;font-weight:700;font-size:.82rem;color:var(--text);">${t}</span></label>`).join('')}
     </div>
-    ${lbl('6. ¿Qué fue lo que más te sirvió?')}${area('_enc_mejor', 'Por ejemplo: las mejoras al CV, el informe, el chat…', e.lo_mejor)}
-    ${lbl('7. ¿Qué mejorarías o agregarías?')}${area('_enc_mejorar', 'Lo que te faltó o lo que cambiarías', e.mejorar)}
-    ${lbl('8. ¿Tuviste algún problema o error?', 'Cuéntanos qué estabas haciendo y qué pasó')}${area('_enc_problemas', 'Si todo funcionó bien, déjalo en blanco', e.problemas)}
-    ${lbl('9. Testimonio (opcional)', 'Una o dos frases sobre tu experiencia')}${area('_enc_testimonio', 'Ej.: «Con ATDC ordené mi búsqueda y mejoré mi CV en una semana»', e.testimonio)}
-    <label style="display:flex;gap:8px;align-items:flex-start;font-size:.78rem;color:var(--text);margin-top:8px;"><input type="checkbox" id="_enc_aut" ${e.autoriza_testimonio ? 'checked' : ''}><span>Autorizo que ATDC publique mi testimonio con mi nombre y cargo.</span></label>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:.78rem;color:var(--text);margin-top:12px;"><input type="checkbox" id="_enc_aut" ${e.autoriza_testimonio ? 'checked' : ''}><span>Autorizo que ATDC publique mi respuesta a la pregunta 2 como testimonio, con mi nombre y cargo.</span></label>
     <label style="display:flex;gap:8px;align-items:flex-start;font-size:.78rem;color:var(--text);margin-top:6px;"><input type="checkbox" id="_enc_contacto" ${e.acepta_contacto ? 'checked' : ''}><span>Acepto que el consultor me contacte para una conversación breve sobre mi experiencia.</span></label>
     <div id="_enc_msg" role="alert" style="display:none;font-size:.8rem;margin:10px 0 0;"></div>
     <button id="_enc_btn" onclick="_enviarEncuestaFinal()" style="margin-top:14px;width:100%;padding:11px;border-radius:9px;border:none;background:linear-gradient(135deg,#2563EB,#7C3AED);color:#fff;font-weight:700;cursor:pointer;">Enviar mi opinión</button>
@@ -3082,17 +3077,16 @@ async function _enviarEncuestaFinal() {
   const radio = n => { const x = ov.querySelector(`input[name="_enc_${n}"]:checked`); return x ? x.value : ''; };
   const msg = document.getElementById('_enc_msg');
   const faltan = [];
-  if (!radio('nota')) faltan.push('la nota (pregunta 1)');
-  if (radio('recomendaria') === '') faltan.push('si nos recomendarías (pregunta 2)');
-  if (!radio('facilidad')) faltan.push('qué tan fácil fue (pregunta 3)');
-  if (faltan.length) { msg.style.display = 'block'; msg.style.color = 'var(--red)'; msg.textContent = 'Falta responder ' + faltan.join(', ') + '.'; return; }
-  const utilidad = {};
-  ov.querySelectorAll('._enc_util').forEach(s => { if (s.value !== '') utilidad[s.dataset.mod] = parseInt(s.value, 10); });
+  if (radio('recomendaria') === '') faltan.push('qué tan probable es que nos recomiendes (pregunta 1)');
+  if (faltan.length) {
+    msg.style.display = 'block'; msg.style.color = 'var(--red)'; msg.textContent = 'Falta responder ' + faltan.join(', ') + '.';
+    ov.querySelector('input[name="_enc_recomendaria"]')?.focus(); return;
+  }
   const v = id => (document.getElementById(id)?.value || '').trim();
   const body = {
-    nota: parseInt(radio('nota'), 10), recomendaria: parseInt(radio('recomendaria'), 10), facilidad: parseInt(radio('facilidad'), 10),
-    utilidad, pagaria: radio('pagaria'), lo_mejor: v('_enc_mejor'), mejorar: v('_enc_mejorar'), problemas: v('_enc_problemas'),
-    testimonio: v('_enc_testimonio'), autoriza_testimonio: document.getElementById('_enc_aut').checked,
+    recomendaria: parseInt(radio('recomendaria'), 10), razon: v('_enc_razon'), modulo_favorito: v('_enc_fav'),
+    mejorar: v('_enc_mejorar'), pagaria: radio('pagaria'),
+    autoriza_testimonio: document.getElementById('_enc_aut').checked,
     acepta_contacto: document.getElementById('_enc_contacto').checked,
   };
   const btn = document.getElementById('_enc_btn'); btn.disabled = true; btn.textContent = 'Enviando…';

@@ -2746,18 +2746,19 @@ function renderPiloto() {
   document.getElementById('pilotoResumen').innerHTML = (R.inscritos || R.encuestas) ? `
     <div class="pil-kpis">
       <div class="kpi-card"><div class="kpi-label">Probadores</div><div class="kpi-value">${R.inscritos || 0}</div><div class="kpi-sub">${R.sin_actividad_7d || 0} sin actividad hace 7+ días</div></div>
-      <div class="kpi-card"><div class="kpi-label">Encuestas</div><div class="kpi-value">${R.encuestas || 0}</div><div class="kpi-sub">de ${E.informe || 0} con Informe Final</div></div>
-      <div class="kpi-card"><div class="kpi-label">Nota promedio</div><div class="kpi-value">${_promTxt(R.nota_promedio)}</div><div class="kpi-sub">escala 1 a 7</div></div>
-      <div class="kpi-card"><div class="kpi-label">NPS</div><div class="kpi-value">${nps}</div><div class="kpi-sub">% que recomienda (9–10) menos % que no (0–6)</div></div>
-      <div class="kpi-card"><div class="kpi-label">Facilidad de uso</div><div class="kpi-value">${_promTxt(R.facilidad_promedio)}</div><div class="kpi-sub">escala 1 a 5</div></div>
+      <div class="kpi-card"><div class="kpi-label">Encuestas</div><div class="kpi-value">${R.encuestas || 0}</div><div class="kpi-sub">${R.inscritos ? `${E.encuesta || 0} de ${R.inscritos} probadores la respondieron` : 'respuestas a la encuesta NPS'}</div></div>
+      <div class="kpi-card"><div class="kpi-label">NPS</div><div class="kpi-value">${nps}</div><div class="kpi-sub">% promotores (9–10) menos % detractores (0–6). Va de −100 a +100</div></div>
+      <div class="kpi-card"><div class="kpi-label">Promotores · Pasivos · Detractores</div><div class="kpi-value" style="font-size:18px;"><span style="color:var(--green,#10B981);">${R.promotores || 0}</span> · ${R.pasivos || 0} · <span style="color:var(--red,#EF4444);">${R.detractores || 0}</span></div><div class="kpi-sub">9–10 · 7–8 · 0–6 · promedio ${_promTxt(R.recomendacion_promedio)}/10</div></div>
       <div class="kpi-card"><div class="kpi-label">¿Pagaría?</div><div class="kpi-value" style="font-size:18px;">${pag['sí'] || 0} sí · ${pag['tal vez'] || 0} tal vez · ${pag['no'] || 0} no</div></div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin:6px 0 14px;">
       <div><div style="font-weight:700;font-size:13px;margin-bottom:6px;">Hasta dónde llegan (embudo)</div>
         <div class="pil-embudo">${_PIL_ETAPAS.map(([k, n]) => `<span>${n}</span><div class="pil-barra" style="margin:0;"><span style="width:${EP[k] || 0}%"></span></div><span style="text-align:right;">${E[k] || 0} · ${EP[k] || 0}%</span>`).join('')}</div>
         <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">La etapa con la caída más grande es la que más conviene mejorar.</div></div>
-      <div><div style="font-weight:700;font-size:13px;margin-bottom:6px;">Utilidad de cada parte (1 a 5)</div>
-        <div class="pil-embudo">${(R.utilidad || []).map(u => `<span>${escHtml(u.nombre)}</span><div class="pil-barra" style="margin:0;"><span style="width:${u.promedio ? u.promedio * 20 : 0}%"></span></div><span style="text-align:right;">${_promTxt(u.promedio)}${u.no_lo_uso ? ` <span title="No lo usaron" style="color:var(--muted);">(${u.no_lo_uso}✕)</span>` : ''}</span>`).join('')}</div></div>
+      <div><div style="font-weight:700;font-size:13px;margin-bottom:6px;">Lo que más les sirvió (pregunta 3)</div>
+        ${(R.favoritos || []).length ? (() => { const tot = R.favoritos.reduce((s, f) => s + f.votos, 0) || 1;
+          return `<div class="pil-embudo">${R.favoritos.map(f => `<span>${escHtml(f.nombre)}</span><div class="pil-barra" style="margin:0;"><span style="width:${Math.round(100 * f.votos / tot)}%"></span></div><span style="text-align:right;">${f.votos} · ${Math.round(100 * f.votos / tot)}%</span>`).join('')}</div>`; })()
+          : '<div style="font-size:12px;color:var(--muted);">Aún sin respuestas.</div>'}</div>
     </div>` : '<div class="empty" style="margin:8px 0;">Aún no hay probadores inscritos. Cuando alguien entre por el enlace, aquí verás su avance.</div>';
   // Probadores
   const pr = P.probadores || [];
@@ -2770,11 +2771,11 @@ function renderPiloto() {
       <td style="white-space:nowrap;">${_PIL_ETAPAS.map(([k, n]) => `<span class="pil-chip ${x.etapas[k] ? 'si' : 'no'}" title="${n}: ${x.etapas[k] ? 'hecho' : 'pendiente'}">${n.slice(0, 2)}</span>`).join('')} <b style="font-size:11.5px;">${x.avance}%</b></td>
       <td>${x.ats || '—'}</td><td>${x.mensajes_chat}</td>
       <td style="white-space:nowrap;color:var(--muted);">${x.ultima_actividad ? _fmtFecha(x.ultima_actividad) : '—'}</td>
-      <td>${x.encuesta && x.encuesta.nota ? `<b>${x.encuesta.nota}</b>/7 · ${x.encuesta.recomendaria}/10` : '<span style="color:var(--muted);">Pendiente</span>'}</td>
+      <td style="white-space:nowrap;">${_tieneEncuesta(x.encuesta) ? `<b>${x.encuesta.recomendaria}</b>/10 · ${_chipNps(x.encuesta.recomendaria)}` : '<span style="color:var(--muted);">Pendiente</span>'}</td>
     </tr>`).join('')}</tbody></table></div>
     <div style="font-size:11px;color:var(--muted);margin-top:6px;">Avance: CV · Di = DISC · Ko = Kostick · Me = Mercado · Ch = Chat · In = Informe Final · En = Encuesta. Verde = hecho. Haz clic en una fila para abrir la ficha.</div>` : '';
   // Comentarios
-  const todas = pr.filter(x => x.encuesta && x.encuesta.nota).map(x => ({ nombre: x.nombre, id: x.id, e: x.encuesta }))
+  const todas = pr.filter(x => _tieneEncuesta(x.encuesta)).map(x => ({ nombre: x.nombre, id: x.id, e: x.encuesta }))
     .concat((P.encuestas_otras || []).map(o => ({ nombre: o.nombre, id: o.id, e: o.encuesta, fuera: true })));
   const bloque = (titulo, campo) => {
     const items = todas.filter(t => (t.e[campo] || '').trim());
@@ -2793,8 +2794,18 @@ function renderPiloto() {
       </tbody></table></div>${esp.length > 100 ? '<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Se muestran las 100 más recientes; descarga el CSV para ver todas.</div>' : ''}`;
   }
   document.getElementById('pilotoComentarios').innerHTML = htmlEsp + (todas.length
-    ? bloque('🐞 Problemas reportados', 'problemas') + bloque('🔧 Qué mejorarían', 'mejorar') + bloque('👍 Lo que más les sirvió', 'lo_mejor') + bloque('💬 Testimonios', 'testimonio')
+    ? bloque('🗣️ Razón de su nota (pregunta 2)', 'razon') + bloque('🔧 Qué mejorar primero (pregunta 4)', 'mejorar')
+      + bloque('🐞 Problemas reportados (encuesta anterior)', 'problemas') + bloque('👍 Lo que más les sirvió (encuesta anterior)', 'lo_mejor')
+      + bloque('💬 Testimonios', 'testimonio')
     : '');
+}
+
+// Encuesta NPS: cuenta toda encuesta con la pregunta de recomendación (0-10), nueva o anterior
+function _tieneEncuesta(e) { return !!e && Number.isInteger(e.recomendaria); }
+function _chipNps(v) {
+  const n = Number(v);
+  const [t, c] = n >= 9 ? ['Promotor', 'var(--green,#10B981)'] : n >= 7 ? ['Pasivo', 'var(--muted)'] : ['Detractor', 'var(--red,#EF4444)'];
+  return `<span style="font-size:11.5px;font-weight:700;color:${c};">${t}</span>`;
 }
 
 // la auditoría espera la lista para saber qué fichas existen (y enlazar solo esas)
