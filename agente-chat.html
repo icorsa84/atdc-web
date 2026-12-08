@@ -3044,7 +3044,12 @@ function _abrirEncuestaFinal() {
       ${mods.map(m => `<option value="${m.id}" ${e.modulo_favorito === m.id ? 'selected' : ''}>${escHtml(m.nombre)}</option>`).join('')}
       <option value="ninguno" ${e.modulo_favorito === 'ninguno' ? 'selected' : ''}>Ninguna en especial</option>
     </select>
-    ${lbl('4. ¿Qué deberíamos mejorar primero?', 'Opcional')}${area('_enc_mejorar', 'Lo que te faltó, lo que cambiarías o algún error que viste', e.mejorar)}
+    ${lbl('4. ¿Qué deberíamos mejorar primero?', 'Opcional')}
+    <select id="_enc_mejorar" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border2);background:var(--bg);color:var(--text);font:inherit;font-size:.85rem;">
+      <option value="">Elegir…</option>
+      ${mods.concat([{ id: 'uso', nombre: 'Facilidad de uso de la plataforma' }]).map(m => `<option value="${m.id}" ${e.mejorar_area === m.id ? 'selected' : ''}>${escHtml(m.nombre)}</option>`).join('')}
+      <option value="ninguno" ${e.mejorar_area === 'ninguno' ? 'selected' : ''}>Nada en especial</option>
+    </select>
     ${lbl('5. ¿Pagarías por un servicio así?', 'Opcional')}
     <div role="radiogroup" aria-label="¿Pagarías?" style="display:flex;gap:6px;">
       ${[['sí', 'Sí'], ['tal vez', 'Tal vez'], ['no', 'No']].map(([o, t]) => `<label style="flex:1;"><input type="radio" name="_enc_pagaria" value="${o}" ${e.pagaria === o ? 'checked' : ''} style="position:absolute;opacity:0;width:1px;height:1px;"><span class="_enc_op" style="display:block;text-align:center;padding:7px 0;border-radius:8px;border:1px solid var(--border2);cursor:pointer;font-weight:700;font-size:.82rem;color:var(--text);">${t}</span></label>`).join('')}
@@ -3085,7 +3090,7 @@ async function _enviarEncuestaFinal() {
   const v = id => (document.getElementById(id)?.value || '').trim();
   const body = {
     recomendaria: parseInt(radio('recomendaria'), 10), razon: v('_enc_razon'), modulo_favorito: v('_enc_fav'),
-    mejorar: v('_enc_mejorar'), pagaria: radio('pagaria'),
+    mejorar_area: v('_enc_mejorar'), pagaria: radio('pagaria'),
     autoriza_testimonio: document.getElementById('_enc_aut').checked,
     acepta_contacto: document.getElementById('_enc_contacto').checked,
   };

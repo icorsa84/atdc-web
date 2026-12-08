@@ -2759,7 +2759,11 @@ function renderPiloto() {
         ${(R.favoritos || []).length ? (() => { const tot = R.favoritos.reduce((s, f) => s + f.votos, 0) || 1;
           return `<div class="pil-embudo">${R.favoritos.map(f => `<span>${escHtml(f.nombre)}</span><div class="pil-barra" style="margin:0;"><span style="width:${Math.round(100 * f.votos / tot)}%"></span></div><span style="text-align:right;">${f.votos} · ${Math.round(100 * f.votos / tot)}%</span>`).join('')}</div>`; })()
           : '<div style="font-size:12px;color:var(--muted);">Aún sin respuestas.</div>'}</div>
-    </div>` : '<div class="empty" style="margin:8px 0;">Aún no hay probadores inscritos. Cuando alguien entre por el enlace, aquí verás su avance.</div>';
+      <div><div style="font-weight:700;font-size:13px;margin-bottom:6px;">Qué mejorar primero (pregunta 4)</div>
+        ${(R.a_mejorar || []).length ? (() => { const tot = R.a_mejorar.reduce((s, f) => s + f.votos, 0) || 1;
+          return `<div class="pil-embudo">${R.a_mejorar.map(f => `<span>${escHtml(f.nombre)}</span><div class="pil-barra" style="margin:0;"><span style="width:${Math.round(100 * f.votos / tot)}%;background:linear-gradient(90deg,#F59E0B,#EF4444);"></span></div><span style="text-align:right;">${f.votos} · ${Math.round(100 * f.votos / tot)}%</span>`).join('')}</div>`; })()
+          : '<div style="font-size:12px;color:var(--muted);">Aún sin respuestas.</div>'}</div>
+    </div>` :'<div class="empty" style="margin:8px 0;">Aún no hay probadores inscritos. Cuando alguien entre por el enlace, aquí verás su avance.</div>';
   // Probadores
   const pr = P.probadores || [];
   document.getElementById('pilotoProbadores').innerHTML = pr.length ? `
@@ -2794,7 +2798,7 @@ function renderPiloto() {
       </tbody></table></div>${esp.length > 100 ? '<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Se muestran las 100 más recientes; descarga el CSV para ver todas.</div>' : ''}`;
   }
   document.getElementById('pilotoComentarios').innerHTML = htmlEsp + (todas.length
-    ? bloque('🗣️ Razón de su nota (pregunta 2)', 'razon') + bloque('🔧 Qué mejorar primero (pregunta 4)', 'mejorar')
+    ? bloque('🗣️ Razón de su nota (pregunta 2)', 'razon') + bloque('🔧 Qué mejorarían (encuesta anterior)', 'mejorar')
       + bloque('🐞 Problemas reportados (encuesta anterior)', 'problemas') + bloque('👍 Lo que más les sirvió (encuesta anterior)', 'lo_mejor')
       + bloque('💬 Testimonios', 'testimonio')
     : '');
