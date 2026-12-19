@@ -23,6 +23,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#111827">
 <style>
+  textarea,input,select{font-family:inherit}
+  .informe-sec input, .informe-sec textarea { background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 10px; box-sizing:border-box; }
+  a[href^="mailto:"] { color:var(--blue2,#3B82F6); }   /* SIM-PREMIUM: sin letra de máquina de escribir en los cuadros de texto */
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
     --bg: #0A0F1C; --bg2: #111827; --bg3: #1A2332; --border: #1E2A3A; --border2: #243044;
@@ -2267,7 +2270,7 @@ function _htmlRegistroAdmin(p) {
       </div>
       ${(v.mejoras || []).length ? `<ul style="margin:6px 0 0 18px;font-size:12.5px;">${v.mejoras.map(m => `<li>${estadoMejora(m.estado)} — ${escHtml(m.texto)}</li>`).join('')}</ul>` : ''}
       ${(v.kw_faltantes || []).length ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;">Palabras clave faltantes: ${v.kw_faltantes.map(escHtml).join(', ')}</div>` : ''}
-      ${v.mejorado ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;">CV mejorado generado ${escHtml(String(v.mejoras_generadas || 1))} vez/veces.</div>` : ''}
+      ${v.mejorado ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;">CV mejorado generado ${(v.mejoras_generadas || 1) === 1 ? '1 vez' : escHtml(String(v.mejoras_generadas)) + ' veces'}.</div>` : ''}
       ${v.texto ? det('Ver el texto del CV', `<pre style="white-space:pre-wrap;font-size:12px;max-height:280px;overflow:auto;">${escHtml(v.texto)}</pre>`) : ''}`)).join('')
     : '<div style="color:var(--muted);font-size:12.5px;">Sin versiones de CV.</div>';
   // Mercado
@@ -2442,7 +2445,7 @@ function _renderDetalle(p) {
       <div class="sec-title">Sesión con el Consultor (Premium)</div>
       <div style="font-size:13px;">
         Estado: <strong>${p.premium?.sesion_consultor?.estado || 'sin_solicitar'}</strong>
-        ${p.premium?.sesion_consultor?.fecha ? ` · ${escHtml(p.premium.sesion_consultor.fecha)} ${escHtml(p.premium.sesion_consultor.hora)}` : ''}
+        ${p.premium?.sesion_consultor?.fecha ? ` · ${escHtml(_fechaSesion(p.premium.sesion_consultor.fecha, p.premium.sesion_consultor.hora))}` : ''}
       </div>
       ${p.premium?.sesion_consultor?.comentario ? `<div style="font-size:12.5px;color:var(--text2);margin-top:4px;">"${escHtml(p.premium.sesion_consultor.comentario)}"</div>` : ''}
       ${p.premium?.sesion_consultor?.estado === 'solicitada' ? `
@@ -2502,7 +2505,7 @@ function _renderDetalle(p) {
     ${p.plan === 'Premium' ? (() => { const pr = p.premium || {}, re_ = pr.retroalimentacion || {}, cvc = pr.cv_consultor || {}, ses = pr.sesion_consultor || {}; return `
     <div class="sec">
       <div class="sec-title">Seguimiento Premium</div>
-      <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Sesión: <strong>${escHtml(ses.estado || 'sin solicitar')}</strong>${ses.fecha ? ` · ${escHtml(ses.fecha)} ${escHtml(ses.hora || '')}` : ''}. Estas dos entregas están prometidas en el plan Premium.</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Sesión: <strong>${escHtml(ses.estado || 'sin solicitar')}</strong>${ses.fecha ? ` · ${escHtml(_fechaSesion(ses.fecha, ses.hora))}` : ''}. Estas dos entregas están prometidas en el plan Premium.</div>
       <div class="field" style="margin-bottom:6px;">
         <label for="_retro_txt">Retroalimentación post-sesión</label>
         <textarea id="_retro_txt" style="width:100%;min-height:110px;" placeholder="Lo que conversamos, tus fortalezas, qué ajustar y los próximos pasos acordados…">${escHtml(re_.texto || '')}</textarea>
@@ -2532,7 +2535,7 @@ function _renderDetalle(p) {
       </div>` : ''}
       ${(p.entrevistas && p.entrevistas.length) ? p.entrevistas.slice().reverse().map(e => `
         <details style="margin-bottom:8px;">
-          <summary>${e.origen === 'ia_externa' ? '<span class="badge badge-muted">IA externa</span> ' : ''}${escHtml(e.fecha_entrevista || 'Sin fecha')} · ${escHtml(e.modalidad || '')} ${e.duracion_minutos ? `· ${escHtml(e.duracion_minutos)} min` : ''} — generado el ${escHtml(e.generado_en)}</summary>
+          <summary>${e.origen === 'ia_externa' ? '<span class="badge badge-muted">IA externa</span> ' : ''}${escHtml(e.fecha_entrevista || 'Sin fecha')} · ${escHtml(e.modalidad || '')} ${e.duracion_minutos ? `· ${escHtml(e.duracion_minutos)} min` : ''} — registrado el ${escHtml(_fmtFecha(e.generado_en))}</summary>
           <div style="font-size:12.5px;color:var(--text2);margin:8px 0;"><strong>Opinión del Consultor:</strong> ${(e.opinion_consultor||'').replace(/</g,'&lt;')}</div>
           <div class="informe-sec"><p>${(e.informe_md||'').replace(/</g,'&lt;')}</p></div>
         </details>`).join('')
@@ -2741,12 +2744,17 @@ async function _responderSesion(id, accion) {
   } catch (e) { _mostrarMsg('_ses_msg', e.message, true); }
 }
 
+function _fechaSesion(f, h) {   // «martes 22 de diciembre, 20:30»
+  try { return new Date(f + 'T12:00:00').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }) + (h ? `, ${h}` : ''); }
+  catch (e) { return `${f} ${h || ''}`; }
+}
 async function _confirmarPago(id) {
   if (!(await atdcConfirmar('¿Confirmas que recibiste la transferencia de este participante? Esto activará su plan y le enviará el correo de bienvenida.'))) return;
   try {
     const data = await _apiSend('PATCH', `/api/admin/participantes/${id}/confirmar-pago`, {});
-    abrirDetalle(id);
+    await abrirDetalle(id);
     cargarListado();
+    atdcAvisar(data.mensaje || 'Pago confirmado: el plan quedó activo y le enviamos el correo de bienvenida.', { titulo: 'Pago confirmado' });
   } catch (e) { atdcAvisar(e.message); }
 }
 
@@ -2784,8 +2792,8 @@ async function _importarEntrevistaExterna(id) {
     if (res.status === 401) { _salir(); throw new Error('Sesión admin inválida.'); }
     const d = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(_textoError(d.detail) || 'No se pudo importar.');
-    _mostrarMsg('_ext_msg', d.mensaje || 'Importado.', false);
-    setTimeout(() => { abrirDetalle(id); cargarListado(); }, 900);
+    await abrirDetalle(id); cargarListado();
+    atdcAvisar(d.mensaje || 'Análisis importado.', { titulo: 'Entrevista registrada' });
   } catch (e) {
     _mostrarMsg('_ext_msg', e.message, true);
     if (btn) { btn.disabled = false; btn.innerHTML = `${icono('check',14)} Importar análisis`; }

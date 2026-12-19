@@ -49,6 +49,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
+  textarea,input,select{font-family:inherit}   /* SIM-PREMIUM: sin letra de máquina de escribir en los cuadros de texto */
   /* ================================================================
      DESIGN TOKENS — Sistema de diseño oscuro ATDC v2
      ================================================================ */
@@ -1801,6 +1802,7 @@
       <div id="cvVersionesBox" style="display:none;margin-top:8px;font-size:.73rem;color:var(--muted);"></div>
       <button id="btnCvWord" onclick="_cvMejoradoWord()" style="display:none;margin-top:8px;width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--text);font-weight:700;font-size:.76rem;cursor:pointer;align-items:center;justify-content:center;gap:6px;" title="Versión mejorada de tu último CV aprobado para este cargo: Word, Arial 10, máximo 2 páginas.">⬇ <span id="btnCvWordTxt">Mi CV mejorado (Word)</span></button>
       <button id="btnAvisos" onclick="_abrirAvisos()" style="display:none;margin-top:8px;width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--text);font-weight:700;font-size:.76rem;cursor:pointer;" title="Pega un aviso de Laborum, Trabajando, LinkedIn u otro portal y revisa qué tan bien calza con tu CV.">🔎 Analizar un aviso de empleo</button>
+      <button id="btnMercado" onclick="_abrirMercado()" style="display:block;margin-top:8px;width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--text);font-weight:700;font-size:.76rem;cursor:pointer;" title="Rangos de renta, empresas que contratan tu perfil y portales de empleo recomendados.">📊 Mercado laboral para mi perfil</button>
       <div id="cvUploadStatus" style="font-size:.72rem;color:var(--muted);margin-top:4px;"></div>
     </div>
 
@@ -2622,10 +2624,10 @@ function _mostrarOnboarding(planPreseleccionado) {
   if (document.getElementById('_onboardingModal')) return;
 
   const PLANES_LABEL = {
-    Inicial:      { color: '#10B981', desc: 'Gratuito — análisis ATS básico' },
-    Esencial:     { color: '#3B82F6', desc: 'Hasta 15 mensajes diarios' },
-    Profesional:  { color: '#A78BFA', desc: '30 mensajes diarios + DISC, Kostick e informe' },
-    Premium:      { color: '#F59E0B', desc: '50 mensajes diarios + sesión con el consultor' },
+    Inicial:      { color: '#10B981', precio: 'Gratis', desc: 'Análisis ATS básico de tu CV' },
+    Esencial:     { color: '#3B82F6', precio: '$29.990', desc: 'Hasta 15 mensajes diarios' },
+    Profesional:  { color: '#A78BFA', precio: '$59.990', desc: '30 mensajes diarios + DISC, Kostick e informe' },
+    Premium:      { color: '#F59E0B', precio: '$99.990', desc: '50 mensajes diarios + sesión con el consultor' },
   };
   const pl = PLANES_LABEL[planPreseleccionado] || PLANES_LABEL['Inicial'];
 
@@ -2675,7 +2677,7 @@ function _mostrarOnboarding(planPreseleccionado) {
         background:var(--bg3);border:1px solid var(--border);
         border-radius:8px;padding:6px 12px;margin-bottom:18px;
         font-size:13px;font-weight:600;color:var(--text); /* QA-A11Y-02: el color del plan queda solo en el punto */
-      "><span style="white-space:nowrap;display:inline-flex;align-items:center;gap:6px;"><span style="width:8px;height:8px;border-radius:50%;background:${pl.color};display:inline-block;flex-shrink:0;"></span>Plan ${planPreseleccionado} —</span> <span style="color:var(--text2);font-weight:400">${pl.desc}</span></div>
+      "><span style="white-space:nowrap;display:inline-flex;align-items:center;gap:6px;"><span style="width:8px;height:8px;border-radius:50%;background:${pl.color};display:inline-block;flex-shrink:0;"></span>Plan ${planPreseleccionado} · ${pl.precio}</span> <span style="color:var(--text2);font-weight:400">${pl.desc}${planPreseleccionado !== 'Inicial' ? '. Pagas por transferencia después de crear tu cuenta.' : ''}</span></div>
 
       <!-- Pestañas Registro / Ingresar -->
       <div style="display:flex;gap:4px;background:var(--bg);border-radius:10px;padding:4px;margin-bottom:20px;">
@@ -3757,10 +3759,10 @@ function _pasosProceso() {
   const pasos = [
     { ok: (P.ats_score || 0) > 0 && vs.length > 0, txt: 'Sube tu CV con el botón **Subir mi CV** del panel lateral para conocer tu puntaje ATS.' },
     { ok: !pendMej, txt: `Revisa las **${pendMej} mejoras sugeridas** para tu CV (botón **Revisar mejoras sugeridas** del panel) y aprueba las que quieras aplicar.` },
-    { ok: !!(P.antecedentes && P.antecedentes.situacion), txt: 'Cuéntame tu situación con el botón **Mi situación**: así ajusto metas y ritmo a tu realidad.' },
+    { ok: !!(P.antecedentes && P.antecedentes.situacion), txt: 'Cuéntame tu situación con el botón **Completar mi situación** del panel lateral: así ajusto metas y ritmo a tu realidad.' },
     { ok: discOk, txt: 'Haz el **test DISC** (unos 10 minutos) para conocer tu estilo de comportamiento laboral.' },
     { ok: kostOk, txt: k._version_anterior ? 'Vuelve a rendir el **test Kostick**: ahora entrega tus 20 factores con la clave de corrección del consultor.' : 'Haz el **test Kostick** para conocer tus 20 factores de preferencias en el trabajo.' },
-    { ok: !!P.mercado_analizado, txt: 'Revisa el **mercado laboral para tu perfil**: rangos de renta, empresas y portales.' },
+    { ok: !!P.mercado_analizado, txt: 'Revisa el **mercado laboral para tu perfil** (rangos de renta, empresas y portales) con el botón **📊 Mercado laboral para mi perfil** del panel lateral.' },
   ];
   if (plan === 'Premium') {
     const est = P.sesion_estado || '';
@@ -3787,6 +3789,11 @@ function _mensajeProactivo(retomando) {
   const saludo = retomando ? `Hola de nuevo, **${nombre}**.` : `¡Bienvenido, **${nombre}**! Soy tu agente ATDC y te acompaño en todo tu proceso.`;
   // «tareas» y no «pasos»: la barra de arriba muestra 4 etapas y esto cuenta las 7 tareas dentro de ellas
   const avance = `Llevas **${hechos} de ${pasos.length}** tareas de tu proceso.`;
+  // SIM-PREMIUM-16: el informe que aprobó el consultor y la persona aún no abre va primero
+  const srvInf = window._INFORME_SERVIDOR || {};
+  let visto = false; try { visto = !!localStorage.getItem(`atdc_informe_visto_${PARTICIPANTE.id}`); } catch (e) {}
+  if (srvInf.estado === 'aprobado' && !visto)
+    return `${saludo} ✅ **Tu consultor revisó y aprobó tu Informe Final ${plan}.** Ábrelo con el botón **Ver Informe Final**: puedes descargarlo en PDF.${urgente ? `\n\n🎯 **También importante:** ${urgente}` : ''}`;
   if (urgente) return `${saludo} ${avance}\n\n🎯 **Lo más importante ahora:** ${urgente}${sig ? `\n\nDespués: ${sig.txt}` : ''}`;
   if (sig) return `${saludo} ${avance}\n\n👉 **Tu siguiente paso:** ${sig.txt}`;
   return `${saludo} Completaste todos los pasos de tu proceso. 🎉\n\n👉 **Ahora:** analiza los avisos que te interesen con **Analizar un aviso de empleo** y pídeme ayuda con cada postulación.`;
@@ -4653,6 +4660,7 @@ function abrirInforme() {
   const overlay = document.getElementById('informeOverlay');
   // Si ya hay informe generado, mostrarlo; si no, mostrar estado inicial
   if (informeGenerado) {
+    if (!informeGenerado.en_revision && !IS_ADMIN) { try { localStorage.setItem(`atdc_informe_visto_${PARTICIPANTE.id}`, '1'); } catch (e) {} }
     renderInformeCompleto(informeGenerado); // renderInformeCompleto ya agrega clase 'open'
   } else {
     const planClass = `inf-overlay-${getPlanActual().toLowerCase()}`;
@@ -4662,7 +4670,9 @@ function abrirInforme() {
 }
 
 function cerrarInforme() {
-  if (window._encuestaAlCerrarInforme) setTimeout(() => _abrirEncuestaFinal(), 400);   // REQ-PILOTO
+  // SIM-PREMIUM-14: un informe aprobado que se acaba de ver → recién ahí se ofrece la encuesta (una vez)
+  if (!IS_ADMIN && informeGenerado && !informeGenerado.en_revision) { try { _pilotoTrasInforme(); } catch (e) {} }
+  if (window._encuestaAlCerrarInforme) { window._encuestaAlCerrarInforme = false; setTimeout(() => _abrirEncuestaFinal(), 400); }   // REQ-PILOTO
   informeAbierto = false;
   tabActiva = 0; // Fix BUG-02: resetear estado de tab al cerrar para evitar desincronía visual al reabrir
   cancelarTimersLoading(); // Fix CHAT-PERF-01: cancelar timers de animación pendientes al cerrar
@@ -4853,7 +4863,8 @@ async function generarInforme() {
 
   renderInformeCompleto(informe);
   _mostrarExportes(informe);
-  try { _pilotoTrasInforme(); } catch (e) {}   // REQ-PILOTO: encuesta final
+  // SIM-PREMIUM-14: la encuesta se ofrece cuando la persona ya puede ver su informe (no mientras está en revisión)
+  if (!informe.en_revision) { try { _pilotoTrasInforme(); } catch (e) {} }
 
   if (btnPrincipal) {
     btnPrincipal.classList.remove('generando');
@@ -4868,7 +4879,9 @@ async function generarInforme() {
   etapaActualizarProcesoBar();
 
   // Notificar en el chat
-  agentMsg(`✅ **Informe Final generado** — Plan ${PARTICIPANTE.plan}.\n\nPuedes verlo y exportarlo desde el panel superior. ${PARTICIPANTE.plan==='Premium'?'\n\n🔍 Recuerda que el consultor debe revisar y validar el informe antes de la entrega final.':''}`);
+  agentMsg(informe.en_revision
+    ? `✅ **Informe Final generado** — Plan ${PARTICIPANTE.plan}.\n\n🔍 Ahora lo revisa tu consultor, como incluye tu plan. Cuando lo apruebe **te avisaremos por correo** y podrás verlo y descargarlo con el botón **Ver Informe Final**.`
+    : `✅ **Informe Final generado** — Plan ${PARTICIPANTE.plan}.\n\nPuedes verlo y descargarlo con el botón **Ver Informe Final**.`);
 }
 
 /* ---- LOADING ANIMADO ---- */
@@ -6114,6 +6127,27 @@ async function _abrirMercado(pais, actualizar) {
    fallar solo al enviar, se reemplaza la caja de texto por un aviso claro
    con la acción de actualizar de plan. También corrige la etiqueta fija
    "🧠 Memoria activa" para que refleje si el plan actual realmente la tiene. */
+/* SIM-PREMIUM-02: quien pidió un plan pagado ve aquí cómo pagarlo (los mismos datos del correo) */
+const _PRECIO_PLAN = { Esencial: '$29.990', Profesional: '$59.990', Premium: '$99.990' };
+async function _verComoPagar() {
+  let d = null;
+  try {
+    const r = await fetch(`${_BACKEND}/api/mi-pago`, { headers: { 'Authorization': `Bearer ${_obtenerToken()}` } });
+    d = await r.json(); if (!r.ok) throw new Error(_textoErrorApi(d.detail) || 'No se pudieron cargar los datos de pago.');
+  } catch (e) { atdcAvisar(e.message || 'No se pudieron cargar los datos de pago. Revisa tu correo.'); return; }
+  if (!d.pendiente) { atdcAvisar(`Tu plan ${d.plan} ya está activo. ¡No tienes pagos pendientes!`, { titulo: 'Pago confirmado' }); return; }
+  const monto = d.monto_clp ? '$' + Number(d.monto_clp).toLocaleString('es-CL') : '';
+  if (!d.datos) {
+    atdcAvisar(`Plan ${d.plan}${monto ? ': ' + monto : ''}.\n\nTe enviamos los datos para transferir a ${d.email || 'tu correo'}. Si no lo ves, revisa la carpeta de spam o promociones.\n\n${d.plazo}`, { titulo: 'Cómo pagar tu plan' });
+    return;
+  }
+  const x = d.datos;
+  const texto = `Banco: ${x.banco}\nTipo de cuenta: ${x.tipo_cuenta}\nN.º de cuenta: ${x.numero_cuenta}\nRUT: ${x.rut}\nTitular: ${x.titular}${monto ? '\nMonto: ' + monto : ''}`;
+  const copiar = await atdcConfirmar(`Plan ${d.plan}${monto ? ': ' + monto : ''}. Transfiere a esta cuenta:\n\n${texto}\n\nEnvía el comprobante a: ${x.email_comprobante}\n\n${d.plazo}`,
+    { titulo: 'Cómo pagar tu plan', ok: 'Copiar datos', cancelar: 'Cerrar' });
+  if (copiar) { try { await navigator.clipboard.writeText(texto); atdcAvisar('Datos copiados. Pégalos en la app de tu banco.'); } catch (e) {} }
+}
+
 function _aplicarGateoPorPlan() {
   const plan = getPlanActual();
   const inputArea = document.querySelector('.input-area');
@@ -6128,13 +6162,15 @@ function _aplicarGateoPorPlan() {
       ">
         <span style="color:var(--green);">${icono('lock', 20)}</span>
         <div style="flex:1;">
-          <div style="font-weight:700;color:var(--text);font-size:.92rem;">${_planVencido() ? `Tu acceso al plan ${escHtml(PARTICIPANTE.plan)} terminó el ${_fechaCorta(PARTICIPANTE.plan_vence_en)}` : 'El plan Inicial no incluye conversación con el agente'}</div>
-          <div style="color:var(--muted);font-size:.82rem;margin-top:2px;">${_planVencido() ? 'Tu Informe Final sigue disponible. Para volver a conversar con el agente, renueva tu plan desde Mi cuenta.' : 'Incluye tu puntaje ATS. Para conversar con el agente, revisar tu CV a fondo y recibir tu informe, mejora tu plan.'}</div>
+          <div style="font-weight:700;color:var(--text);font-size:.92rem;">${_pagoPendiente() ? `Tu plan ${escHtml(PARTICIPANTE.plan)} se activa cuando confirmemos tu pago` : _planVencido() ? `Tu acceso al plan ${escHtml(PARTICIPANTE.plan)} terminó el ${_fechaCorta(PARTICIPANTE.plan_vence_en)}` : 'El plan Inicial no incluye conversación con el agente'}</div>
+          <div style="color:var(--muted);font-size:.82rem;margin-top:2px;">${_pagoPendiente() ? 'Transfiere y envía tu comprobante: lo activamos dentro de 1 hora desde que llega y te avisamos por correo. Mientras tanto puedes analizar tu CV.' : _planVencido() ? 'Tu Informe Final sigue disponible. Para volver a conversar con el agente, renueva tu plan desde Mi cuenta.' : 'Incluye tu puntaje ATS. Para conversar con el agente, revisar tu CV a fondo y recibir tu informe, mejora tu plan.'}</div>
         </div>
-        <a href="https://atdc.app/#planes" target="_blank" style="
+        ${_pagoPendiente() ? `<button type="button" onclick="_verComoPagar()" style="
+          flex-shrink:0;padding:10px 16px;border-radius:8px;background:var(--blue2);border:none;cursor:pointer;
+          color:#fff;font-weight:700;font-size:.85rem;white-space:nowrap;">💳 Ver cómo pagar</button>` : `<a href="https://atdc.app/#planes" target="_blank" style="
           flex-shrink:0;padding:10px 16px;border-radius:8px;background:var(--blue2);
           color:#fff;font-weight:700;font-size:.85rem;text-decoration:none;white-space:nowrap;
-        ">Ver planes →</a>
+        ">Ver planes →</a>`}
       </div>`;
   } else if (modeLabel) {
     modeLabel.innerHTML = _planTieneMemoria() ? `${icono('brain',13)} Memoria activa` : `${icono('clock',13)} Sin memoria entre sesiones`;
@@ -7516,6 +7552,8 @@ async function _subirCV() {
     PARTICIPANTE.ats_score = data.ats_score;
     PARTICIPANTE.kw_faltantes = data.kw_faltantes || [];
     PARTICIPANTE.cv_categorias = data.categorias || [];
+    // SIM-PREMIUM-19: en la primera subida _cvCargoSel aún no existe → la versión quedaba sin cargo y el contador marcaba 0
+    if (!_cvCargoSel) _cvCargoSel = (_cargosObjetivo()[0] || '');
     (PARTICIPANTE.cv_versiones = PARTICIPANTE.cv_versiones || []).push({ cargo: _cvCargoSel, ats_score: data.ats_score, fecha: new Date().toISOString(), tiene_mejorado: false,
       categorias: data.categorias || [], mejoras: data.mejoras || [] });
     _refrescarATSsidebar();
@@ -7797,7 +7835,9 @@ async function _solicitarSesionConsultor() {
     const data = await resp.json();
     if (!resp.ok) throw new Error(_textoErrorApi(data.detail) || 'No se pudo enviar la solicitud.');
     _slotElegido = null;
-    agentMsg(`📅 **Solicitud enviada** para el ${fecha} a las ${hora}. El consultor la revisará y te llegará la confirmación por correo, con el enlace de la videollamada.`);
+    let _fl = fecha;
+    try { _fl = new Date(fecha + 'T12:00:00').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) {}
+    agentMsg(`📅 **Solicitud enviada** para el ${_fl} a las ${hora}. El consultor la revisará y te llegará la confirmación por correo, con el enlace de la videollamada. En esa sesión se hace tu **entrevista por competencias**, que necesitas para tu Informe Final Premium.`);
     await _cargarDisponibilidad();
   } catch (e) {
     agentMsg(`⚠️ ${e.message}`);
@@ -7978,7 +8018,7 @@ async function init() {
       const _planB = getPlanActual();
       const _dRest = _diasRestantesPlan();
       const _avisoPago = _pagoPendiente()
-        ? `\n\n⏳ Pediste el plan **${PARTICIPANTE.plan}**: se activará cuando confirmemos tu pago. Mientras tanto ves lo incluido en tu plan **${_planB}**.`
+        ? `\n\n⏳ Pediste el plan **${PARTICIPANTE.plan}**${_PRECIO_PLAN[PARTICIPANTE.plan] ? ' (' + _PRECIO_PLAN[PARTICIPANTE.plan] + ')' : ''}. Para activarlo, **transfiere y envía tu comprobante**: los datos están en el correo que te enviamos y en el botón **Ver cómo pagar**. Lo activamos dentro de 1 hora desde que llega tu comprobante y te avisamos por correo. Mientras tanto ves lo incluido en tu plan **${_planB}**.`
         : _planVencido()
         ? `\n\n📅 Tu acceso al plan **${PARTICIPANTE.plan}** terminó el ${_fechaCorta(PARTICIPANTE.plan_vence_en)}. ${window._INFORME_SERVIDOR ? 'Puedes seguir viendo y descargando tu Informe Final. ' : ''}Para continuar, renueva tu plan desde **Mi cuenta**.`
         : (_dRest !== null && _dRest <= 7)
@@ -7994,7 +8034,7 @@ async function init() {
         ? `¡Bienvenido, **${PARTICIPANTE.nombre.split(' ')[0]}**! Soy tu agente ATDC con IA activa. Puedo responder cualquier pregunta sobre tu proceso de transición de carrera usando tus datos reales.\n\nCuando estés listo, también puedes generar tu **Informe Final ${_planB}** con el botón de abajo. ¿Por dónde empezamos?${_avisoPago}`
         : `Hola **${PARTICIPANTE.nombre.split(' ')[0]}**, soy tu agente ATDC. Estoy en modo local — las respuestas son más básicas que con IA completa.\n\nPuedes generar tu **Informe Final ${_planB}** con el botón de abajo.${_avisoPago}`;
     }
-    agentMsg(bienvenida, IS_ADMIN ? [] : chips_bienvenida());
+    agentMsg(bienvenida, IS_ADMIN ? [] : (_pagoPendiente() ? [{ label: '💳 Ver cómo pagar', action: () => _verComoPagar() }] : chips_bienvenida()));
   }
 }
 
