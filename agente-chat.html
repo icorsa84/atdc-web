@@ -7278,7 +7278,8 @@ function _valorVacioPerfil(v) {
 }
 function _faltanDatosCv() {
   if (typeof IS_ADMIN !== 'undefined' && IS_ADMIN) return false;
-  return _valorVacioPerfil(PARTICIPANTE.cargo) || _valorVacioPerfil(PARTICIPANTE.sector) || _valorVacioPerfil(PARTICIPANTE.renta_objetivo);
+  // Solo el cargo objetivo es obligatorio; sector y renta son opcionales (datos de mercado)
+  return _valorVacioPerfil(PARTICIPANTE.cargo);
 }
 function _pintarDatosCv() {
   const box = document.getElementById('cvDatosBox'); const campos = document.getElementById('cvDatosCampos');
@@ -7288,36 +7289,44 @@ function _pintarDatosCv() {
     const lbl = 'display:block;font-size:.72rem;color:var(--muted);margin:6px 0 3px;';
     campos.innerHTML = `
       <label style="${lbl}">Cargo objetivo <span style="color:var(--red);">*</span></label>${_multiSelectConOtro('_cv_cargo', CATALOGO_CARGOS, PARTICIPANTE.cargo)}
-      <label style="${lbl}">Sector <span style="color:var(--red);">*</span></label>${_multiSelectConOtro('_cv_sector', CATALOGO_SECTORES, PARTICIPANTE.sector)}
-      <label style="${lbl}">Renta líquida mensual que buscas <span style="color:var(--red);">*</span>
-        <span style="display:block;font-size:.68rem;margin-top:1px;">Lo que te llega a tu cuenta cada mes, después de AFP, salud e impuesto.</span></label>${_multiSelectConOtro('_cv_renta', CATALOGO_RENTAS, PARTICIPANTE.renta_objetivo)}`;
+      <label style="${lbl}">Sector <span style="font-size:.66rem;">(opcional)</span></label>${_multiSelectConOtro('_cv_sector', CATALOGO_SECTORES, _valorVacioPerfil(PARTICIPANTE.sector) ? [] : PARTICIPANTE.sector)}
+      <label style="${lbl}">Renta líquida mensual que buscas <span style="font-size:.66rem;">(opcional)</span>
+        <span style="display:block;font-size:.68rem;margin-top:1px;">Lo que te llega a tu cuenta cada mes, después de AFP, salud e impuesto.</span></label>${_multiSelectConOtro('_cv_renta', CATALOGO_RENTAS, _valorVacioPerfil(PARTICIPANTE.renta_objetivo) ? [] : PARTICIPANTE.renta_objetivo)}`;
     campos.dataset.listo = '1';
   }
   box.style.display = 'block';
 }
 function _clicSubirCV() {
   if (_faltanDatosCv()) {
+    // Si ya eligió el cargo en el recuadro, el botón principal también guarda y sigue
+    const box0 = document.getElementById('cvDatosBox');
+    let cargoElegido = [];
+    try { cargoElegido = _valorMultiSelectConOtro('_cv_cargo') || []; } catch (_) {}
+    if (box0 && box0.style.display !== 'none' && cargoElegido.length) {
+      _guardarDatosCv(); return;
+    }
     _pintarDatosCv();
     const side = document.getElementById('sidePanel');
     if (side && side.classList.contains('colapsado')) _aplicarEstadoPanelLateral(false, false);
     const box = document.getElementById('cvDatosBox');
     box?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     const m = document.getElementById('cvDatosMsg');
-    if (m) { m.style.display = 'block'; m.style.color = 'var(--amber)'; m.textContent = 'Primero completa estos tres datos.'; }
-    setTimeout(() => box?.querySelector('.multi-search')?.focus(), 350);
+    if (m) { m.style.display = 'block'; m.style.color = 'var(--amber)'; m.textContent = 'Primero elige tu cargo objetivo.'; }
+    setTimeout(() => document.getElementById('_cv_cargo_search')?.focus() || box?.querySelector('.multi-search')?.focus(), 350);
     return;
   }
   document.getElementById('cvFileInput').click();
 }
 async function _guardarDatosCv() {
   const btn = document.getElementById('cvDatosBtn'); const m = document.getElementById('cvDatosMsg');
-  const body = { cargo_objetivo: _valorMultiSelectConOtro('_cv_cargo'), sector: _valorMultiSelectConOtro('_cv_sector'),
-                 renta_objetivo: _valorMultiSelectConOtro('_cv_renta') };
-  const falta = !body.cargo_objetivo.length ? ['el cargo objetivo', '_cv_cargo'] : !body.sector.length ? ['el sector', '_cv_sector']
-              : !body.renta_objetivo.length ? ['la renta que buscas', '_cv_renta'] : null;
-  if (falta) {
-    m.style.display = 'block'; m.style.color = 'var(--amber)'; m.textContent = `Elige ${falta[0]}.`;
-    document.getElementById(falta[1] + '_search')?.focus(); return;
+  // Solo el cargo es obligatorio; sector y renta se guardan solo si los eligió
+  const body = { cargo_objetivo: _valorMultiSelectConOtro('_cv_cargo') };
+  const sec = _valorMultiSelectConOtro('_cv_sector'), ren = _valorMultiSelectConOtro('_cv_renta');
+  if (sec.length) body.sector = sec;
+  if (ren.length) body.renta_objetivo = ren;
+  if (!body.cargo_objetivo.length) {
+    m.style.display = 'block'; m.style.color = 'var(--amber)'; m.textContent = 'Elige tu cargo objetivo.';
+    document.getElementById('_cv_cargo_search')?.focus(); return;
   }
   btn.disabled = true; btn.textContent = 'Guardando…';
   try {
@@ -7325,9 +7334,11 @@ async function _guardarDatosCv() {
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${_obtenerToken()}` }, body: JSON.stringify(body) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(_textoErrorApi(data.detail) || 'No se pudieron guardar tus datos.');
-    PARTICIPANTE.cargo = body.cargo_objetivo; PARTICIPANTE.sector = body.sector; PARTICIPANTE.renta_objetivo = body.renta_objetivo;
+    PARTICIPANTE.cargo = body.cargo_objetivo;
+    if (body.sector) PARTICIPANTE.sector = body.sector;
+    if (body.renta_objetivo) PARTICIPANTE.renta_objetivo = body.renta_objetivo;
     [['sidePanelCargo', body.cargo_objetivo], ['sidePanelSector', body.sector], ['sidePanelRenta', body.renta_objetivo]].forEach(([id, v]) => {
-      const el = document.getElementById(id); if (el) el.textContent = v.join(', ');
+      const el = document.getElementById(id); if (el && v) el.textContent = v.join(', ');
     });
     document.getElementById('cvDatosBox').style.display = 'none';
     document.getElementById('cvFileInput').click();   // sigue directo a elegir el archivo
