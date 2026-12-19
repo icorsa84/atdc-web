@@ -870,13 +870,26 @@ function _onKeyBuscarMulti(idBase, event) {
 }
 
 /* Filtra las opciones del multi-select según el texto buscado */
+/* Fix UX-BUSCAR-01: búsqueda sin tildes, con sinónimos (Recursos Humanos = RRHH) y
+   sin importar el orden de las palabras. Antes «Jefe de Recursos Humanos» no encontraba
+   «Jefe de RRHH / Director de Personas». */
+function _normBusqueda(t) {
+  return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/recursos humanos|rr\.?\s?hh\.?/g, 'rrhh').replace(/gestion de personas/g, 'gestion de personas rrhh')
+    .replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+const _PALABRAS_VACIAS = new Set(['de', 'la', 'el', 'los', 'las', 'y', 'en', 'del', 'a', 'o', 'e', 'para', 'con']);
+function _coincideBusqueda(opcion, consulta) {
+  const o = _normBusqueda(opcion);
+  const palabras = _normBusqueda(consulta).split(' ').filter(w => w && !_PALABRAS_VACIAS.has(w));
+  return palabras.every(w => o.includes(w));
+}
 function _filtrarMultiSelect(idBase, event) {
   const crudo = (document.getElementById(idBase + '_search')?.value || '').trim();
-  const search = crudo.toLowerCase();
   const options = document.querySelectorAll(`#${idBase}_options .multi-option`);
   options.forEach(opt => {
     const valor = opt.getAttribute('data-value');
-    const visible = valor === '__otro__' || valor.toLowerCase().includes(search);
+    const visible = valor === '__otro__' || _coincideBusqueda(valor, crudo);
     opt.classList.toggle('hidden', !visible);
     // La opción «Otro» se convierte en «+ Agregar "texto"» mientras se escribe
     if (valor === '__otro__') opt.textContent = crudo ? `+ Agregar «${crudo}»` : 'Otro (especificar)';

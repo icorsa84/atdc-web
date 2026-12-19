@@ -855,10 +855,11 @@
     z-index:20;
     display:flex;flex-direction:column;
     transform:translateY(100%);
-    transition:transform var(--t-slow);
+    transition:transform var(--t-slow), visibility 0s linear var(--t-slow);
+    visibility:hidden;
     background-image:var(--grad-glow);
   }
-  .informe-overlay.open{transform:translateY(0)}
+  .informe-overlay.open{transform:translateY(0);visibility:visible;transition:transform var(--t-slow), visibility 0s}
 
   .informe-header{
     background:var(--surface-glass-strong);
@@ -2385,13 +2386,26 @@ function _onKeyBuscarMulti(idBase, event) {
 }
 
 /* Filtra las opciones del multi-select según el texto buscado */
+/* Fix UX-BUSCAR-01: búsqueda sin tildes, con sinónimos (Recursos Humanos = RRHH) y
+   sin importar el orden de las palabras. Antes «Jefe de Recursos Humanos» no encontraba
+   «Jefe de RRHH / Director de Personas». */
+function _normBusqueda(t) {
+  return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/recursos humanos|rr\.?\s?hh\.?/g, 'rrhh').replace(/gestion de personas/g, 'gestion de personas rrhh')
+    .replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+const _PALABRAS_VACIAS = new Set(['de', 'la', 'el', 'los', 'las', 'y', 'en', 'del', 'a', 'o', 'e', 'para', 'con']);
+function _coincideBusqueda(opcion, consulta) {
+  const o = _normBusqueda(opcion);
+  const palabras = _normBusqueda(consulta).split(' ').filter(w => w && !_PALABRAS_VACIAS.has(w));
+  return palabras.every(w => o.includes(w));
+}
 function _filtrarMultiSelect(idBase, event) {
   const crudo = (document.getElementById(idBase + '_search')?.value || '').trim();
-  const search = crudo.toLowerCase();
   const options = document.querySelectorAll(`#${idBase}_options .multi-option`);
   options.forEach(opt => {
     const valor = opt.getAttribute('data-value');
-    const visible = valor === '__otro__' || valor.toLowerCase().includes(search);
+    const visible = valor === '__otro__' || _coincideBusqueda(valor, crudo);
     opt.classList.toggle('hidden', !visible);
     // La opción «Otro» se convierte en «+ Agregar "texto"» mientras se escribe
     if (valor === '__otro__') opt.textContent = crudo ? `+ Agregar «${crudo}»` : 'Otro (especificar)';
@@ -3125,7 +3139,12 @@ function _abrirEncuestaFinal() {
   });
   pintar();
   ov.addEventListener('keydown', ev => { if (ev.key === 'Escape') ov.remove(); });
-  setTimeout(() => ov.querySelector('input[type=radio]')?.focus(), 60);
+  // Fix UX-ENCUESTA-FOCO: antes el foco caía en el «0» y se veía como si ya estuviera
+  // elegido. Ahora el foco va al título del cuadro (los lectores de pantalla lo leen).
+  setTimeout(() => {
+    const t = ov.querySelector('h2, h3, [id$="Titulo"], .atdc-dlg-tit') || ov.firstElementChild;
+    if (t) { t.setAttribute('tabindex', '-1'); t.style.outline = 'none'; t.focus(); }
+  }, 60);
 }
 async function _enviarEncuestaFinal() {
   const ov = document.getElementById('_encuestaModal'); if (!ov) return;
@@ -3766,7 +3785,8 @@ function _mensajeProactivo(retomando) {
   const hechos = pasos.filter(p => p.ok).length, sig = pasos.find(p => !p.ok);
   const nombre = (PARTICIPANTE.nombre || '').split(' ')[0];
   const saludo = retomando ? `Hola de nuevo, **${nombre}**.` : `¡Bienvenido, **${nombre}**! Soy tu agente ATDC y te acompaño en todo tu proceso.`;
-  const avance = `Llevas **${hechos} de ${pasos.length}** pasos de tu proceso.`;
+  // «tareas» y no «pasos»: la barra de arriba muestra 4 etapas y esto cuenta las 7 tareas dentro de ellas
+  const avance = `Llevas **${hechos} de ${pasos.length}** tareas de tu proceso.`;
   if (urgente) return `${saludo} ${avance}\n\n🎯 **Lo más importante ahora:** ${urgente}${sig ? `\n\nDespués: ${sig.txt}` : ''}`;
   if (sig) return `${saludo} ${avance}\n\n👉 **Tu siguiente paso:** ${sig.txt}`;
   return `${saludo} Completaste todos los pasos de tu proceso. 🎉\n\n👉 **Ahora:** analiza los avisos que te interesen con **Analizar un aviso de empleo** y pídeme ayuda con cada postulación.`;
@@ -4157,19 +4177,22 @@ function appendMsg(role, text, sugg, error=false) {
     window._FEEDBACK_TEXTOS = window._FEEDBACK_TEXTOS || [];
     const idFeedback = window._FEEDBACK_TEXTOS.push(String(text || '').substring(0, 500)) - 1;
     feedbackHtml = `
-      <div class="feedback-buttons" style="display:flex;gap:8px;margin-top:8px;">
-        <button class="feedback-btn" data-score="1"
-          style="flex:1;padding:6px 8px;background:rgba(34,197,94,0.2);border:1px solid #22c55e;color:#22c55e;border-radius:6px;cursor:pointer;font-size:0.8rem;transition:all 0.2s;"
-          onmouseover="this.style.background='rgba(34,197,94,0.3)'"
-          onmouseout="this.style.background='rgba(34,197,94,0.2)'"
-          onclick="guardarFeedbackUI(${idFeedback}, 1, this)">
+      <!-- Fix UX-FEEDBACK-01: antes dos barras grandes verde y roja bajo cada mensaje;
+           ahora dos botones pequeños y discretos (se colorean solo al pasar o elegir) -->
+      <div class="feedback-buttons" style="display:flex;gap:6px;margin-top:6px;align-items:center;">
+        <span style="font-size:.7rem;color:var(--muted);">¿Te sirvió?</span>
+        <button class="feedback-btn" data-score="1" aria-label="Respuesta útil" title="Útil"
+          style="padding:2px 9px;background:transparent;border:1px solid var(--border2);color:var(--muted);border-radius:12px;cursor:pointer;font-size:0.74rem;transition:all 0.2s;"
+          onmouseover="this.style.borderColor='#22c55e';this.style.color='#22c55e'"
+          onmouseout="if(!this.dataset.elegido){this.style.borderColor='';this.style.color=''}"
+          onclick="this.dataset.elegido=1;guardarFeedbackUI(${idFeedback}, 1, this)">
           👍 Útil
         </button>
-        <button class="feedback-btn" data-score="-1"
-          style="flex:1;padding:6px 8px;background:rgba(239,68,68,0.2);border:1px solid #ef4444;color:#ef4444;border-radius:6px;cursor:pointer;font-size:0.8rem;transition:all 0.2s;"
-          onmouseover="this.style.background='rgba(239,68,68,0.3)'"
-          onmouseout="this.style.background='rgba(239,68,68,0.2)'"
-          onclick="guardarFeedbackUI(${idFeedback}, -1, this)">
+        <button class="feedback-btn" data-score="-1" aria-label="Respuesta mejorable" title="Mejorable"
+          style="padding:2px 9px;background:transparent;border:1px solid var(--border2);color:var(--muted);border-radius:12px;cursor:pointer;font-size:0.74rem;transition:all 0.2s;"
+          onmouseover="this.style.borderColor='#ef4444';this.style.color='#ef4444'"
+          onmouseout="if(!this.dataset.elegido){this.style.borderColor='';this.style.color=''}"
+          onclick="this.dataset.elegido=1;guardarFeedbackUI(${idFeedback}, -1, this)">
           👎 Mejorable
         </button>
       </div>
@@ -4397,23 +4420,26 @@ async function cargarSugerenciasEnBackground() {
 }
 
 function mostrarSugerencias(suggestions) {
-  // Mostrar sugerencias como chips debajo del input
-  const container = document.getElementById('msgInput')?.parentElement;
-  if (!container) return;
+  // Fix UX-SUGERENCIAS-01: las sugerencias van en una fila propia ENCIMA del campo de
+  // texto (antes se metían dentro del campo y lo dejaban de ~130 px de ancho).
+  const area = document.querySelector('.input-area');
+  const fila = area && area.querySelector('.input-row');
+  if (!area || !fila) return;
+  document.querySelectorAll('.input-wrap .suggestions-row').forEach(x => x.remove());   // restos del formato anterior
 
-  let suggestionsDiv = container.querySelector('.suggestions-row');
+  let suggestionsDiv = area.querySelector(':scope > .suggestions-row');
   if (!suggestionsDiv) {
     suggestionsDiv = document.createElement('div');
     suggestionsDiv.className = 'suggestions-row';
     suggestionsDiv.style.cssText = `
       display: flex;
-      gap: 8px;
-      margin-top: 8px;
+      gap: 6px;
+      margin: 0 0 8px;
       flex-wrap: wrap;
-      padding: 0 8px;
     `;
-    container.appendChild(suggestionsDiv);
+    area.insertBefore(suggestionsDiv, fila);
   }
+  if (!suggestions || !suggestions.length) { suggestionsDiv.innerHTML = ''; return; }
 
   suggestionsDiv.innerHTML = '';
   suggestions.forEach(suggestion => {
@@ -4868,7 +4894,7 @@ function renderInformeLoading() {
   document.getElementById('informeBody').innerHTML = `
     <div class="informe-loading">
       <div class="big-spinner"></div>
-      <p>Generando tu informe <strong>${plan}</strong>.<br>Esto puede tomar unos segundos…</p>
+      <p>Generando tu informe <strong>${plan}</strong>.<br>Suele tardar entre 1 y 3 minutos: no cierres esta ventana.</p>
       <div class="load-steps">${stepHtml}</div>
     </div>`;
 
@@ -5699,8 +5725,10 @@ function renderMdInforme(md) {
     // Checkboxes
     .replace(/- \[ \] (.+)/g,'<div style="display:flex;align-items:flex-start;gap:8px;padding:3px 0"><span style="color:var(--border);flex-shrink:0;margin-top:1px">☐</span><span style="font-size:.81rem">$1</span></div>')
     .replace(/- \[x\] (.+)/g,'<div style="display:flex;align-items:flex-start;gap:8px;padding:3px 0"><span style="color:var(--green);flex-shrink:0;margin-top:1px">☑</span><span style="font-size:.81rem;color:var(--muted)"><del>$1</del></span></div>')
-    // Bullets con estilo
-    .replace(/^- (.+)$/gm,'<div style="display:flex;align-items:flex-start;gap:7px;padding:2px 0"><span style="color:var(--cyan);flex-shrink:0;font-size:.7rem;margin-top:3px">●</span><span style="font-size:.83rem">$1</span></div>')
+    // Fix MD-RENDER-01: citas (> …), que antes se veían con el signo «>» literal
+    .replace(/^&gt; ?(.+)$/gm,'<div style="border-left:3px solid var(--amber);background:rgba(245,158,11,.08);padding:6px 10px;margin:6px 0;border-radius:0 6px 6px 0;font-size:.82rem">$1</div>')
+    // Bullets con estilo («-», «*» o «•»)
+    .replace(/^[ \t]*[-*•] (?!\[)(.+)$/gm,'<div style="display:flex;align-items:flex-start;gap:7px;padding:2px 0"><span style="color:var(--cyan);flex-shrink:0;font-size:.7rem;margin-top:3px">●</span><span style="font-size:.83rem">$1</span></div>')
     // Listas numeradas
     .replace(/^(\d+)\. (.+)$/gm,'<div style="display:flex;align-items:flex-start;gap:8px;padding:2px 0"><span style="color:var(--amber);flex-shrink:0;font-weight:700;font-size:.78rem;min-width:16px;margin-top:1px">$1.</span><span style="font-size:.83rem">$2</span></div>')
     // Bold e italic
@@ -5709,6 +5737,13 @@ function renderMdInforme(md) {
     // Headers
     .replace(/^### (.+)$/gm,'<div style="font-weight:700;font-size:.85rem;color:var(--text);margin:12px 0 6px">$1</div>')
     .replace(/^## (.+)$/gm,'<div style="font-weight:700;font-size:.9rem;color:var(--cyan);margin:14px 0 7px">$1</div>')
+    // Fix MD-RENDER-01: «#» y «####» se mostraban con el signo literal
+    .replace(/^#### (.+)$/gm,'<div style="font-weight:700;font-size:.82rem;color:var(--text);margin:10px 0 5px">$1</div>')
+    .replace(/^# (.+)$/gm,'<div style="font-weight:800;font-size:1rem;color:var(--text);margin:4px 0 10px">$1</div>')
+    // «CALCE: NN%» del análisis de avisos, destacado
+    .replace(/^(?:<strong>)?CALCE:\s*(\d{1,3})\s*%(?:<\/strong>)?$/gm,'<div style="display:inline-block;font-weight:800;font-size:1rem;color:#fff;background:linear-gradient(90deg,var(--blue2),var(--violet,#7C3AED));padding:4px 12px;border-radius:8px;margin:2px 0 8px">Calce con tu CV: $1%</div>')
+    // Sin saltos extra después de bloques (antes dejaban mucho espacio entre viñetas)
+    .replace(/(<\/div>)\n+/g,'$1')
     // Saltos de línea
     .replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>')
     .replace(/^(?!<)(.)/,'<p>$1').replace(/([^>])$/,'$1</p>');
@@ -7334,7 +7369,10 @@ function _faltanDatosCv() {
 function _pintarDatosCv() {
   const box = document.getElementById('cvDatosBox'); const campos = document.getElementById('cvDatosCampos');
   if (!box || !campos) return;
-  if (!_faltanDatosCv()) { box.style.display = 'none'; return; }
+  // Un solo botón a la vista: mientras falte el cargo, el del recuadro («Guardar y subir»)
+  const btnPrincipal = document.getElementById('btnSubirCV');
+  if (!_faltanDatosCv()) { box.style.display = 'none'; if (btnPrincipal) btnPrincipal.style.display = 'flex'; return; }
+  if (btnPrincipal) btnPrincipal.style.display = 'none';
   if (!campos.dataset.listo) {
     const lbl = 'display:block;font-size:.72rem;color:var(--muted);margin:6px 0 3px;';
     campos.innerHTML = `
@@ -7391,6 +7429,7 @@ async function _guardarDatosCv() {
       const el = document.getElementById(id); if (el && v) el.textContent = v.join(', ');
     });
     document.getElementById('cvDatosBox').style.display = 'none';
+    const bp = document.getElementById('btnSubirCV'); if (bp) bp.style.display = 'flex';
     document.getElementById('cvFileInput').click();   // sigue directo a elegir el archivo
   } catch (e) {
     m.style.display = 'block'; m.style.color = 'var(--red)'; m.textContent = e.message || 'Error de conexión.';
@@ -8298,6 +8337,8 @@ function discCalcularYFinalizar() {
 
   // Ocultar nav
   document.querySelector('#discOverlay .test-nav').style.display = 'none';
+  // Al terminar la barra marca 100% (antes quedaba en 96%)
+  try { document.getElementById('discProgressFill').style.width = '100%'; document.getElementById('discProgressPct').textContent = '100%'; document.getElementById('discProgressLbl').textContent = 'Test completado'; } catch (e) {}
   // Avanzar etapa del proceso
   etapaRegistrarHito('disc');
 }
@@ -8572,8 +8613,19 @@ function kostickRenderPar() {
 }
 
 function kostickSeleccionar(opcion) {
-  kostickEstado.respuestas[kostickEstado.parActual] = opcion;
+  const idx = kostickEstado.parActual;
+  const nueva = kostickEstado.respuestas[idx] == null;
+  kostickEstado.respuestas[idx] = opcion;
   kostickRenderPar();
+  // Fix UX-KOSTICK-01: al responder un par por primera vez avanza solo (antes eran
+  // 180 clics: elegir + «Siguiente» en cada uno de los 90 pares). El último no avanza
+  // para que la persona revise y presione «Finalizar».
+  if (nueva && idx < 89) {
+    clearTimeout(window._kostickAvance);
+    window._kostickAvance = setTimeout(() => {
+      if (kostickEstado.parActual === idx && kostickEstado.respuestas[idx] != null) kostickNavegar(1);
+    }, 320);
+  }
 }
 
 function kostickActualizarNav() {
@@ -8638,6 +8690,7 @@ function kostickCalcularYFinalizar() {
     </div>`;
 
   document.querySelector('#kostickOverlay .test-nav').style.display = 'none';
+  try { document.getElementById('kostickProgressFill').style.width = '100%'; document.getElementById('kostickProgressPct').textContent = '100%'; document.getElementById('kostickProgressLbl').textContent = 'Test completado'; } catch (e) {}
   etapaRegistrarHito('kostick');
 }
 
@@ -8805,6 +8858,9 @@ function etapaIrA(etapa) {
   if (destino) {
     destino.scrollIntoView({ behavior:'smooth', block:'start' });
     _etapaResaltar(destino);
+    // Fix UX-INFORME-ASOMA: scrollIntoView también desplazaba la columna del chat
+    // (que no debe moverse) y dejaba asomar el panel del informe abajo
+    setTimeout(() => { document.querySelectorAll('.chat-col').forEach(c => { if (c.scrollTop) c.scrollTop = 0; }); }, 700);
   }
 
   // Fix QA-PLANGATE-TABS-01: si la etapa a la que se navegó no está
@@ -8845,7 +8901,10 @@ function _hitosDesdeServidor() {
   const P = PARTICIPANTE, h = {};
   if ((P.cv_versiones || []).length || (P.ats_score || 0) > 0) h.cv = true;
   if (P.disc && P.disc.codigo && P.disc.codigo !== '—' && P.disc.natural) h.disc = true;
-  if (P.kostick) h.kostick = true;
+  // Fix ETAPAS-KOSTICK-01: el servidor siempre manda un objeto kostick (vacío si no lo rindió);
+  // solo cuenta como hecho si tiene resultados.
+  const K = P.kostick;
+  if (K && ((K.top3 || []).length || K.completado || (K.factores && Object.keys(K.factores).length) || (K.puntajes && Object.keys(K.puntajes).length))) h.kostick = true;
   const inf = window._INFORME_SERVIDOR;
   if (inf && !inf.en_revision) h.informe = true;
   return h;
@@ -8864,7 +8923,13 @@ function etapaCargar() {
       guardada = parsed.etapaActual || null;
     }
   } catch(e) {}
-  try { Object.assign(etapaEstado.hitos, _hitosDesdeServidor()); } catch (e) {}
+  // El servidor manda: si el consultor reinició un test o el CV, lo guardado en
+  // este navegador no puede seguir mostrándolo como hecho (Fix ETAPAS-KOSTICK-01).
+  try {
+    const srv = _hitosDesdeServidor();
+    ['cv', 'disc', 'kostick'].forEach(k => { etapaEstado.hitos[k] = !!srv[k]; });
+    if (srv.informe) etapaEstado.hitos.informe = true;
+  } catch (e) {}
   // Etapa actual: la que el participante eligió, si su plan la incluye y no
   // está terminada; si no, la primera pendiente de su plan.
   if (!guardada || !_etapaDisponible(guardada) || _etapaCompletada(guardada)) {
