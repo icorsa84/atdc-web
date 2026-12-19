@@ -28,6 +28,7 @@
 <link rel="manifest" href="/manifest.json">
 <!-- (Se quitó un segundo fragmento de Clarity duplicado: contaba dos veces cada visita) -->
 <script src="/informe-pdf.js"></script>
+<script src="/graficos-tests.js"></script>
 <script src="/dialogos.js"></script>
 <script>
   /* Fix UX-TEMA-01: aplica el tema guardado ANTES de pintar la página,
@@ -1831,6 +1832,7 @@
     <div class="s-sec" id="secKostick">
       <div class="s-lbl">Kostick — 20 factores (0 a 9)</div>
       <div id="kostickPanel"><div class="kg-vacio">Sin evaluar.</div></div>
+      <button id="btnGraficos" onclick="_abrirGraficos()" style="display:none;margin-top:8px;width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--text);font-weight:700;font-size:.76rem;cursor:pointer;" title="Gráficos técnicos del DISC (I, II y III) y la rueda de los 20 factores Kostick">📈 Ver mis gráficos DISC y Kostick</button>
     </div>
 
     <!-- REQ-SIMULACION-01: próxima entrevista laboral (Profesional y Premium) -->
@@ -5097,15 +5099,20 @@ function renderInformeCompleto(informe) {
       <button class="btn-informe" style="width:auto;padding:9px 16px;margin:0;" onclick="generarInforme()">Completar mi informe</button></div>` : '';
   topBadge = avisoCorte + topBadge;
 
+  // REQ-GRAFICOS-TESTS: los gráficos técnicos van en la sección psicométrica (o en el perfil)
+  const _grafInf = (plan !== 'Esencial') ? _htmlGraficos('ambos') : '';
+  const _idxGraf = _grafInf ? window.ATDC_GRAF_SECCION(secciones) : -1;
+  const _grafDe = i => (i === _idxGraf ? `<div class="inf-graficos" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);">${_grafInf}</div>` : '');
+
   if (secciones.length <= 1) {
     // Sin tabs si hay una sola sección
     tabsBar.style.display = 'none';
     let html = metaHtml + topBadge;
-    secciones.forEach(sec => {
+    secciones.forEach((sec, i) => {
       // Fix BUG-03: escHtml en titulo e icono que provienen del backend
       html += `<div class="inf-section">
         <div class="inf-section-title"><span>${escHtml(sec.icono)||'📌'}</span> ${escHtml(sec.titulo)}</div>
-        <div class="inf-text">${renderMdInforme(sec.contenido)}</div>
+        <div class="inf-text">${renderMdInforme(sec.contenido)}</div>${_grafDe(i)}
       </div>`;
     });
     body.innerHTML = html;
@@ -5127,7 +5134,7 @@ function renderInformeCompleto(informe) {
       `<div class="inf-tab-panel ${i===0?'active':''}" id="inf-panel-${i}">
         <div class="inf-section">
           <div class="inf-section-title"><span>${escHtml(sec.icono)||'📌'}</span> ${escHtml(sec.titulo)}</div>
-          <div class="inf-text">${renderMdInforme(sec.contenido)}</div>
+          <div class="inf-text">${renderMdInforme(sec.contenido)}</div>${_grafDe(i)}
         </div>
       </div>`
     ).join('');
@@ -5835,7 +5842,8 @@ function exportarInformePDF() {
   // REQ-ADMIN-PDF: el armado vive en /informe-pdf.js (mismo PDF para el participante y el consultor)
   const P = PARTICIPANTE, km = _kostickMarcados(P.kostick || {}, 1)[0];
   const datos = { nombre: P.nombre, cargo: P.cargo, sector: P.sector, ats_score: P.ats_score, disc: P.disc,
-                  kostick_max: km ? [KOSTICK_ESCALAS[km], P.kostick[km]] : null };
+                  kostick_max: km ? [KOSTICK_ESCALAS[km], P.kostick[km]] : null,
+                  kostick: _kostickCompleto(P.kostick) ? P.kostick : null, kostick_nombres: KOSTICK_ESCALAS, kostick_rango: KOSTICK_RANGO };
   ATDC_PDF.imprimir(ATDC_PDF.html(informeGenerado, datos),
     () => agentMsg('⚠️ No se pudo abrir la descarga en PDF. Intenta con Exportar TXT.'));
 }
@@ -5917,6 +5925,8 @@ function initQuickTopics() {
       // bloqueado). Ahora abre la vista real de mercado laboral, que no
       // depende del chat y está disponible para todos los planes.
       btn.onclick = () => _abrirMercado();
+    } else if (key === 'disc' || key === 'kostick') {
+      btn.onclick = () => { _msgGraficos(key); preguntar(preguntas[key]); };   // REQ-GRAFICOS-TESTS
     } else if (preguntas[key]) {
       btn.onclick = () => preguntar(preguntas[key]);
     }
@@ -8411,6 +8421,7 @@ function discCalcularYFinalizar() {
         <span class="test-result-chip s">S: ${contadores.natural.S}</span>
         <span class="test-result-chip c">C: ${contadores.natural.C}</span>
       </div>
+      <div style="margin:10px 0;text-align:left;">${_htmlGraficos('disc')}</div>
       <p style="font-size:.8rem">Perfil Natural (MOST) — los resultados ya están en tu panel lateral.</p>
       <button class="test-btn primary" onclick="cerrarTestDisc();etapaAvanzar('disc_completado')" style="margin-top:4px">
         Ver mi interpretación en el agente ✓
@@ -8462,6 +8473,7 @@ function discActualizarPanel() {
       if (bar)   bar.style.width = Math.min(100, Math.round((val/maxN)*100)) + '%';
     });
   }
+  try { _pintarBotonGraficos(); } catch (e) {}
 }
 
 /* ================================================================
@@ -8764,6 +8776,7 @@ function kostickCalcularYFinalizar() {
       <h3>Perfil Kostick completado</h3>
       <p>Tus 20 factores (0 a 9) quedaron guardados, ordenados en los 7 grupos del informe.</p>
       <div class="kostick-res">${_kostickGruposHtml(conteos)}</div>
+      <div style="margin:10px 0;text-align:left;">${_htmlGraficos('kostick')}</div>
       ${fuera.length ? `<p style="font-size:.8rem">⚠ Fuera del rango esperado: ${fuera.map(l => `${l} ${escHtml(KOSTICK_ESCALAS[l])}`).join(', ')}. Conversémoslo con el agente.</p>` : ''}
       <p style="font-size:.8rem">Los resultados están en tu panel lateral y el agente puede interpretarlos.</p>
       <button class="test-btn primary" onclick="cerrarTestKostick();etapaAvanzar('kostick_completado')" style="margin-top:4px">
@@ -8794,6 +8807,33 @@ function _kostickMarcados(k, n) {
   return orden.slice().sort((a, b) => (k[b] - k[a]) || (orden.indexOf(a) - orden.indexOf(b))).slice(0, n || 3);
 }
 
+/* REQ-GRAFICOS-TESTS: gráficos técnicos (DISC I/II/III y rueda Kostick) — ver /graficos-tests.js */
+function _htmlGraficos(tipo, impreso) {
+  if (!window.ATDC_GRAF) return '';
+  const o = { impreso: !!impreso, nombres: KOSTICK_ESCALAS, rango: KOSTICK_RANGO };
+  const P = PARTICIPANTE;
+  if (tipo === 'disc') return ATDC_GRAF.bloque(P.disc, null, o);
+  if (tipo === 'kostick') return _kostickCompleto(P.kostick) ? ATDC_GRAF.bloque(null, P.kostick, o) : '';
+  return ATDC_GRAF.bloque(P.disc, _kostickCompleto(P.kostick) ? P.kostick : null, o);
+}
+function _msgGraficos(tipo) {
+  const h = _htmlGraficos(tipo); if (!h) return;
+  const body = document.getElementById('chatBody');
+  const w = document.createElement('div'); w.className = 'msg agent';
+  w.innerHTML = `<div class="av ag">${icono('robot',15)}</div><div style="flex:1;min-width:0;"><div class="bubble" style="max-width:760px;">${h}</div><div class="btime">${now()}</div></div>`;
+  body.appendChild(w); body.scrollTop = body.scrollHeight;
+}
+function _abrirGraficos() {
+  const h = _htmlGraficos('ambos');
+  if (!h) { atdcAvisar('Todavía no hay resultados: primero haz el test DISC y el test Kostick.'); return; }
+  _modalPassword('_grafModal', '📈 Mis gráficos DISC y Kostick', `<div style="max-height:72vh;overflow:auto;">${h}</div>`);
+}
+function _pintarBotonGraficos() {
+  const b = document.getElementById('btnGraficos'); if (!b) return;
+  const P = PARTICIPANTE, discOk = !!(P.disc && P.disc.natural && Object.values(P.disc.natural).some(v => v > 0));
+  b.style.display = (discOk || _kostickCompleto(P.kostick)) ? 'block' : 'none';
+}
+
 function _kostickGruposHtml(k) {
   return KOSTICK_GRUPOS.map(([g, ls]) => `
     <div class="kg"><div class="kg-t">${escHtml(g)}</div><div class="kg-l">${ls.map(l => {
@@ -8814,6 +8854,7 @@ function kostickActualizarPanel() {
   } else {
     cont.innerHTML = _kostickGruposHtml(k);
   }
+  _pintarBotonGraficos();
 }
 
 /* ================================================================
@@ -8846,6 +8887,8 @@ function etapaAvanzar(contexto) {
     kostick_completado: `Acabo de completar el test Kostick. Mis puntajes (0 a 9) son: ${KOSTICK_GRUPOS.map(([g, ls]) => g + ': ' + ls.map(l => l + ' ' + (PARTICIPANTE.kostick[l] || 0)).join(', ')).join('; ')}. ¿Cómo interpreto estos resultados en mi contexto de ${PARTICIPANTE.sector}?`
   };
   const msg = msgs[contexto] || `Continúemos con el proceso. Contexto: ${contexto}`;
+  if (contexto === 'disc_completado') _msgGraficos('disc');
+  if (contexto === 'kostick_completado') _msgGraficos('kostick');
   preguntar(msg);
 }
 

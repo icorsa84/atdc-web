@@ -522,6 +522,7 @@
 <div id="plantillaOverlay" class="overlay" style="display:none;"></div>
 
 <script src="/informe-pdf.js"></script>
+<script src="/graficos-tests.js"></script>
 <script src="/dialogos.js"></script>
 <script>
 /* ADM-QA-09: si el panel lo sirve el propio backend (outplacement.atdc.app,
@@ -2242,7 +2243,8 @@ function _pdfInformeAdmin() {
   const orden = Object.values(p.kostick?.clusters || {}).filter(c => Array.isArray(c.letras)).flatMap(c => c.letras);
   const km = orden.slice().sort((a, b) => ((esc[b] || {}).score || 0) - ((esc[a] || {}).score || 0) || orden.indexOf(a) - orden.indexOf(b))[0];
   const datos = { nombre: p.nombre, cargo: p.cargo_objetivo, sector: p.sector, ats_score: (p.cv || {}).ats_score, disc: p.disc,
-                  kostick_max: km && esc[km] ? [esc[km].nombre, esc[km].score] : null };
+                  kostick_max: km && esc[km] ? [esc[km].nombre, esc[km].score] : null,
+                  kostick: p.kostick, kostick_nombres: Object.fromEntries(Object.entries(esc).map(([l, v]) => [l, v.nombre || ''])) };
   ATDC_PDF.imprimir(ATDC_PDF.html({ ...inf, participante: inf.participante || p.nombre }, datos),
     () => atdcAvisar('No se pudo abrir la impresión en PDF.'));
 }
@@ -2433,10 +2435,12 @@ function _renderDetalle(p) {
     <div class="sec">
       <div class="sec-title">DISC — ${disc.codigo || '—'} ${disc.patron ? '· ' + disc.patron : ''}</div>
       ${Object.keys(dims).length ? Object.entries(dims).map(([k,v]) => _barraInterp(`${k} — ${escHtml(v.label)}`, v.seg, 28, _interpDisc(v.seg))).join('') : '<div style="color:var(--muted);font-size:12.5px;">Sin evaluar.</div>'}
+      ${window.ATDC_GRAF && window.ATDC_GRAF.discSvg(disc) ? `<details open style="margin-top:8px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">Gráficos técnicos DISC (I, II y III)</summary><div style="margin-top:8px;">${window.ATDC_GRAF.discSvg(disc)}</div></details>` : ''}
     </div>
 
     <div class="sec">
       <div class="sec-title">Kostick — 20 factores (clave del corrector)</div>
+      ${window.ATDC_GRAF && window.ATDC_GRAF.kostickSvg(kostick) ? `<details open style="margin-bottom:10px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">Rueda Kostick (PAPI-I)</summary><div style="margin-top:8px;">${window.ATDC_GRAF.kostickSvg(kostick, { nombres: Object.fromEntries(Object.entries(kostick.escalas || {}).map(([l, v]) => [l, v.nombre || ''])) })}</div></details>` : ''}
       ${_kostickAdminHtml(kostick, clusters)}
     </div>
 

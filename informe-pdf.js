@@ -87,8 +87,12 @@ window.ATDC_PDF = (function () {
   const sector = escHtml(String(P.sector && P.sector !== 'Por definir' ? P.sector : ''));
   const fecha = escHtml(inf.fecha || new Date().toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' }));
   const secciones = inf.secciones || [];
+  // REQ-GRAFICOS-TESTS: gráficos técnicos DISC (I, II y III) y rueda Kostick en la sección psicométrica
+  const graf = (plan !== 'Esencial' && window.ATDC_GRAF)
+    ? window.ATDC_GRAF.bloque(P.disc, P.kostick, { impreso: true, nombres: P.kostick_nombres || {}, rango: P.kostick_rango || {} }) : '';
+  const idxGraf = graf ? window.ATDC_GRAF_SECCION(secciones) : -1;
   const secs = secciones.map((sec, i) => `
-    <section id="s${i}"><h2>${plan === 'Premium' ? `<span class="n">${String(i + 1).padStart(2, '0')}</span>` : ''}${escHtml(sec.titulo || '')}</h2><div>${md(sec.contenido || '')}</div></section>`).join('');
+    <section id="s${i}"><h2>${plan === 'Premium' ? `<span class="n">${String(i + 1).padStart(2, '0')}</span>` : ''}${escHtml(sec.titulo || '')}</h2><div>${md(sec.contenido || '')}</div>${i === idxGraf ? `<div class="graficos">${graf}</div>` : ''}</section>`).join('');
   const ats = Number(P.ats_score) > 0 ? `${Number(P.ats_score)}/100` : '';
   // El código DISC puede venir como perfil ("CD") o como puntajes ("D7-I3-S4-C10"):
   // en el segundo caso se arma con las dos dimensiones más altas del perfil natural.
@@ -116,7 +120,9 @@ window.ATDC_PDF = (function () {
       .ind { border: 1px solid #DBE3F0; border-radius: 6px; padding: 8px 12px; min-width: 34mm; }
       .ind b { display: block; font-size: 15pt; color: #1E3A8A; } .ind span { font-size: 8.5pt; color: #64748B; }
       .pie { display: flex; align-items: center; gap: 10px; font-size: 8.5pt; color: #64748B; border-top: 1px solid #E2E8F0; padding-top: 10px; }
-      .pie svg { width: 7mm; height: 7mm; flex-shrink: 0; }`;
+      .pie svg { width: 7mm; height: 7mm; flex-shrink: 0; }
+      .graficos { break-inside: avoid; margin-top: 10px; border-top: 1px solid #DBE3F0; padding-top: 6px; }
+      .graficos svg { break-inside: avoid; }`;
   let estilos = base, inicio = '';
 
   if (plan === 'Esencial') {
