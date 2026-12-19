@@ -8903,8 +8903,11 @@ function _hitosDesdeServidor() {
   if (P.disc && P.disc.codigo && P.disc.codigo !== '—' && P.disc.natural) h.disc = true;
   // Fix ETAPAS-KOSTICK-01: el servidor siempre manda un objeto kostick (vacío si no lo rindió);
   // solo cuenta como hecho si tiene resultados.
+  // En pantalla llega como mapa de factores {N: 3, G: 7, …}; desde el servidor puede venir
+  // como {top3: [...]} o vacío. Cuenta como hecho si trae algún puntaje o resultados.
   const K = P.kostick;
-  if (K && ((K.top3 || []).length || K.completado || (K.factores && Object.keys(K.factores).length) || (K.puntajes && Object.keys(K.puntajes).length))) h.kostick = true;
+  const tienePuntajes = o => o && typeof o === 'object' && Object.values(o).some(v => typeof v === 'number');
+  if (K && ((K.top3 || []).length || K.completado || tienePuntajes(K) || tienePuntajes(K.factores) || tienePuntajes(K.puntajes))) h.kostick = true;
   const inf = window._INFORME_SERVIDOR;
   if (inf && !inf.en_revision) h.informe = true;
   return h;
