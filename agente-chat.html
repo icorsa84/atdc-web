@@ -2192,7 +2192,7 @@ function _multiSelectConOtro(idBase, catalogo, valorActual) {
       <div class="multi-select-input" onclick="_abrirMultiSelect('${idBase}')" id="${idBase}_display">
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
           ${chipsHtml}${chipsOtroHtml}
-          <input type="text" class="multi-search" id="${idBase}_search" placeholder="${valoresFiltr.length > 0 || tieneOtro ? 'Agregar más…' : 'Busca y selecciona…'}" oninput="_filtrarMultiSelect('${idBase}', event)" style="flex:1;min-width:80px;border:none;background:transparent;outline:none;color:var(--text);font-size:14px;">
+          <input type="text" class="multi-search" id="${idBase}_search" placeholder="${valoresFiltr.length > 0 || tieneOtro ? 'Agregar más…' : 'Busca y selecciona…'}" oninput="_filtrarMultiSelect('${idBase}', event)" onkeydown="_onKeyBuscarMulti('${idBase}', event)" style="flex:1;min-width:80px;border:none;background:transparent;outline:none;color:var(--text);font-size:14px;">
         </div>
       </div>
       <div class="multi-dropdown" id="${idBase}_dropdown" tabindex="-1" style="display:none;">
@@ -2200,7 +2200,10 @@ function _multiSelectConOtro(idBase, catalogo, valorActual) {
           ${opcionesHtml}
           <div class="multi-option" data-value="__otro__" onclick="_activarOtroMulti('${idBase}', event)">Otro (especificar)</div>
         </div>
-        <input type="text" id="${idBase}_otro" class="multi-otro-input" placeholder="Especifica aquí…" style="display:none;" onkeydown="_onKeyOtroMulti('${idBase}', event)">
+        <div id="${idBase}_otroFila" style="display:none;gap:6px;align-items:center;border-top:1px solid var(--border);padding:6px;">
+          <input type="text" id="${idBase}_otro" class="multi-otro-input" placeholder="Escribe aquí…" style="border:1px solid var(--border2);border-radius:6px;padding:8px 10px;" onkeydown="_onKeyOtroMulti('${idBase}', event)">
+          <button type="button" onmousedown="event.preventDefault()" onclick="_confirmarOtroMulti('${idBase}', true, event)" style="padding:8px 12px;border-radius:6px;border:none;background:var(--blue2);color:#fff;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;">Agregar</button>
+        </div>
       </div>
     </div>
     <style>
@@ -2218,10 +2221,12 @@ function _multiSelectConOtro(idBase, catalogo, valorActual) {
         border-radius: 6px; font-size: 13px; display: inline-flex; align-items: center;
         white-space: nowrap;
       }
+      /* Fix UX-MULTI-04: la lista se abre dentro del flujo (empuja el contenido) en vez
+         de flotar encima; antes tapaba el botón de guardar y el toque caía en la lista. */
       .multi-dropdown {
-        position: absolute; top: 100%; left: 0; right: 0; background: var(--bg2);
+        position: static; background: var(--bg2);
         border: 1.5px solid var(--border); border-top: none; border-radius: 0 0 8px 8px;
-        max-height: 300px; overflow-y: auto; z-index: 1000; margin-top: -1px;
+        max-height: 240px; overflow-y: auto; margin-top: -1px;
       }
       .multi-options { display: flex; flex-direction: column; }
       .multi-option {
@@ -2255,22 +2260,20 @@ function _cerrarMultiSelects(exceptoIdBase) {
   document.querySelectorAll('.multi-dropdown').forEach(dd => {
     if (exceptoIdBase && dd.id === exceptoIdBase + '_dropdown') return;
     if (dd.style.display !== 'none') {
+      // Fix UX-MULTI-03: lo escrito en «Otro» se agrega aunque no se presione Enter
+      _confirmarOtroMulti(dd.id.replace(/_dropdown$/, ''), false);
       dd.style.display = 'none';
-      const otro = dd.querySelector('.multi-otro-input');
-      if (otro && !otro.value.trim()) otro.style.display = 'none';
     }
   });
 }
 
 if (!window._multiSelectCierreInstalado) {
   window._multiSelectCierreInstalado = true;
-  // Clic (o toque) fuera de la lista → cerrar
-  document.addEventListener('mousedown', e => {
+  // Clic (o toque) fuera de la lista → cerrar. Se usa «click» y no «mousedown»:
+  // cerrar en mousedown movía la página y el clic en el botón de abajo se perdía.
+  document.addEventListener('click', e => {
     if (!e.target.closest || !e.target.closest('.multi-select-wrapper')) _cerrarMultiSelects();
   }, true);
-  document.addEventListener('touchstart', e => {
-    if (!e.target.closest || !e.target.closest('.multi-select-wrapper')) _cerrarMultiSelects();
-  }, { capture: true, passive: true });
   // Escape → cerrar
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && document.querySelector('.multi-dropdown:not([style*="display: none"]):not([style*="display:none"])')) {
@@ -2285,8 +2288,10 @@ if (!window._multiSelectCierreInstalado) {
     const destino = e.relatedTarget;
     if (destino && w.contains(destino)) return;
     if (!destino) return;   // clic dentro de la lista (opciones no enfocables): no cerrar
+    // Si el foco va a un botón o enlace, lo cierra el «click» (cerrar aquí movería el botón bajo el puntero)
+    if (destino.closest && destino.closest('button, a, [role="button"]')) return;
     const dd = w.querySelector('.multi-dropdown');
-    if (dd) dd.style.display = 'none';
+    if (dd) { _confirmarOtroMulti(dd.id.replace(/_dropdown$/, ''), false); dd.style.display = 'none'; }
   });
 }
 
@@ -2318,39 +2323,81 @@ function _quitarChip(idBase, valor, event) {
 /* Activa el campo "Otro" en el multi-select */
 function _activarOtroMulti(idBase, event) {
   if (event) event.stopPropagation();
-  const otroInput = document.getElementById(idBase + '_otro');
-  if (otroInput) {
-    otroInput.style.display = '';
-    otroInput.focus();
+  // Si ya escribió algo en el buscador, ese texto es el valor nuevo: se agrega directo
+  const search = document.getElementById(idBase + '_search');
+  const pendiente = (search?.value || '').trim();
+  if (pendiente) {
+    _agregarValorLibre(idBase, pendiente);
+    const dd = document.getElementById(idBase + '_dropdown'); if (dd) dd.style.display = 'none';
+    return;
   }
+  const fila = document.getElementById(idBase + '_otroFila');
+  const otroInput = document.getElementById(idBase + '_otro');
+  if (fila) fila.style.display = 'flex';
+  if (otroInput) otroInput.focus();
+}
+
+/* Agrega un valor escrito por la persona (no está en el catálogo) */
+function _agregarValorLibre(idBase, texto) {
+  texto = (texto || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+  const hid = document.getElementById(idBase + '_values');
+  if (!texto || !hid) return false;
+  const values = JSON.parse(hid.value || '[]');
+  if (!values.some(v => v.toLowerCase() === texto.toLowerCase())) values.push(texto);
+  hid.value = JSON.stringify(values);
+  _reconstruirMultiSelect(idBase);
+  _filtrarMultiSelect(idBase);
+  return true;
+}
+
+/* Confirma lo escrito en «Otro»: con Enter, con el botón Agregar o al salir de la lista */
+function _confirmarOtroMulti(idBase, mantenerAbierto, event) {
+  if (event) event.stopPropagation();
+  const otroInput = document.getElementById(idBase + '_otro');
+  const fila = document.getElementById(idBase + '_otroFila');
+  const texto = (otroInput?.value || '').trim();
+  if (texto) { _agregarValorLibre(idBase, texto); otroInput.value = ''; }
+  if (fila) fila.style.display = 'none';
+  // Tras agregar se cierra la lista para que no tape los botones de abajo
+  const dd = document.getElementById(idBase + '_dropdown');
+  if (dd && (texto || !mantenerAbierto)) dd.style.display = 'none';
 }
 
 /* Maneja Enter en el campo "Otro" del multi-select */
 function _onKeyOtroMulti(idBase, event) {
-  if (event.key === 'Enter') {
-    const otroInput = document.getElementById(idBase + '_otro');
-    const texto = (otroInput?.value || '').trim();
-    if (texto) {
-      const values = JSON.parse(document.getElementById(idBase + '_values')?.value || '[]');
-      values.push(texto);
-      document.getElementById(idBase + '_values').value = JSON.stringify(values);
-      otroInput.value = '';
-      otroInput.style.display = 'none';
-      _reconstruirMultiSelect(idBase);
-      _abrirMultiSelect(idBase);
-    }
-  }
+  if (event.key === 'Enter') { event.preventDefault(); _confirmarOtroMulti(idBase, true); }
+}
+
+/* Enter en el buscador: elige la única opción que coincide, o agrega el texto tal cual */
+function _onKeyBuscarMulti(idBase, event) {
+  if (event.key !== 'Enter') return;
+  event.preventDefault();
+  const texto = (event.target.value || '').trim();
+  if (!texto) return;
+  const visibles = [...document.querySelectorAll(`#${idBase}_options .multi-option:not(.hidden)`)]
+    .map(o => o.getAttribute('data-value')).filter(v => v !== '__otro__');
+  const exacta = visibles.find(v => v.toLowerCase() === texto.toLowerCase());
+  if (exacta || visibles.length === 1) _agregarChip(idBase, exacta || visibles[0]);
+  else _agregarValorLibre(idBase, texto);
+  const s = document.getElementById(idBase + '_search'); if (s) { s.value = ''; s.focus(); }
+  _filtrarMultiSelect(idBase);
+  const dd = document.getElementById(idBase + '_dropdown'); if (dd) dd.style.display = 'none';
 }
 
 /* Filtra las opciones del multi-select según el texto buscado */
 function _filtrarMultiSelect(idBase, event) {
-  const search = (document.getElementById(idBase + '_search')?.value || '').toLowerCase();
+  const crudo = (document.getElementById(idBase + '_search')?.value || '').trim();
+  const search = crudo.toLowerCase();
   const options = document.querySelectorAll(`#${idBase}_options .multi-option`);
   options.forEach(opt => {
     const valor = opt.getAttribute('data-value');
     const visible = valor === '__otro__' || valor.toLowerCase().includes(search);
     opt.classList.toggle('hidden', !visible);
+    // La opción «Otro» se convierte en «+ Agregar "texto"» mientras se escribe
+    if (valor === '__otro__') opt.textContent = crudo ? `+ Agregar «${crudo}»` : 'Otro (especificar)';
   });
+  const dd = document.getElementById(idBase + '_dropdown');
+  if (dd && crudo && dd.style.display === 'none') dd.style.display = '';
 }
 
 /* Reconstruye el display del multi-select tras cambios */
@@ -2371,13 +2418,16 @@ function _reconstruirMultiSelect(idBase) {
   display.innerHTML = `
     <div style="display:flex;flex-wrap:wrap;gap:6px;width:100%;">
       ${chipsHtml}
-      <input type="text" class="multi-search" id="${idBase}_search" placeholder="${placeholder}" oninput="_filtrarMultiSelect('${idBase}', event)" style="flex:1;min-width:80px;border:none;background:transparent;outline:none;color:var(--text);font-size:14px;">
+      <input type="text" class="multi-search" id="${idBase}_search" placeholder="${placeholder}" oninput="_filtrarMultiSelect('${idBase}', event)" onkeydown="_onKeyBuscarMulti('${idBase}', event)" style="flex:1;min-width:80px;border:none;background:transparent;outline:none;color:var(--text);font-size:14px;">
     </div>
   `;
 }
 
 /* Lee los valores finales de un multi-select: array de strings */
 function _valorMultiSelectConOtro(idBase) {
+  // Lo que quedó escrito en «Otro» sin confirmar también cuenta (Fix UX-MULTI-03)
+  const otro = document.getElementById(idBase + '_otro');
+  if (otro && otro.value.trim()) _confirmarOtroMulti(idBase, false);
   const values = JSON.parse(document.getElementById(idBase + '_values')?.value || '[]');
   return values.filter(v => v && v.trim());
 }

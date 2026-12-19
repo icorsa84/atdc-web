@@ -9,11 +9,19 @@
     location.replace('https://outplacement.atdc.app' + location.pathname + location.search + location.hash); })();
 </script>
 
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ATDC — Panel de Administración</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg">
-<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<!-- PWA iPhone (2026-12-19): el panel se instala como app propia, «ATDC Admin»,
+     separada de la app de participantes. Desde Safari: Compartir → Agregar a inicio. -->
+<link rel="apple-touch-icon" href="/brand/admin-apple-touch-icon.png">
+<link rel="manifest" href="/admin/manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ATDC Admin">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111827">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
@@ -178,6 +186,38 @@
 .tabla-kostick th,.tabla-kostick td{border-bottom:1px solid var(--border);padding:5px 6px}
   .badge-cortesia { background: rgba(168,85,247,.14); color: #A855F7; border: 1px solid rgba(168,85,247,.35); }
 #_plPrevOverlay button[aria-pressed="true"]{background:#2563EB;border-color:#2563EB;color:#fff}
+
+  /* ===== PWA iPhone (2026-12-19) =====
+     En la app instalada el contenido llega hasta la muesca y la barra de inicio:
+     las barras y el contenido se separan de esos bordes (env(safe-area-inset-*)).
+     En pantallas chicas se compacta el espacio y los campos usan 16 px, porque con
+     menos Safari hace zoom al tocarlos (muchos campos traen 13 px en línea). */
+  body { -webkit-text-size-adjust: 100%; }
+  .topbar { padding-top: calc(14px + env(safe-area-inset-top));
+    padding-left: calc(24px + env(safe-area-inset-left)); padding-right: calc(24px + env(safe-area-inset-right)); }
+  .wrap { padding-left: calc(24px + env(safe-area-inset-left)); padding-right: calc(24px + env(safe-area-inset-right));
+    padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .navbar-inner { padding-left: calc(20px + env(safe-area-inset-left)); padding-right: calc(20px + env(safe-area-inset-right)); }
+  @media (max-width: 700px) {
+    .topbar { padding-left: calc(14px + env(safe-area-inset-left)); padding-right: calc(14px + env(safe-area-inset-right));
+      padding-bottom: 10px; padding-top: calc(10px + env(safe-area-inset-top)); }
+    .wrap { padding-top: 14px; padding-left: calc(12px + env(safe-area-inset-left)); padding-right: calc(12px + env(safe-area-inset-right));
+      padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+    .navbar-inner { padding-left: calc(12px + env(safe-area-inset-left)); padding-right: calc(12px + env(safe-area-inset-right)); }
+    .panel-section { padding: 14px 12px; }
+    .resumen-grid { gap: 10px; }
+    .kpi-card { padding: 12px 14px; }
+    .kpi-value { font-size: 22px; }
+    .toolbar input, .toolbar select { flex: 1 1 100%; min-width: 0 !important; }
+    input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea { font-size: 16px !important; }
+    .nav-item { padding: 9px 13px; }
+    .btn-ver, .btn-salir { min-height: 36px; }
+    .donut-wrap { flex-wrap: wrap; justify-content: center; }
+  }
+  @media (max-width: 380px) {
+    .resumen-grid { grid-template-columns: 1fr 1fr; }
+    .logo-sub { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -325,6 +365,20 @@
       <div id="_pil_msg" class="msg"></div>
     </details>
     <div id="pilotoResumen"></div>
+    <div id="pilotoBienvenidas" class="pil-camp" style="margin:6px 0 14px;">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <strong style="font-size:14px;">📧 Correos de bienvenida del piloto</strong>
+        <span id="_bien_resumen" style="font-size:12.5px;color:var(--muted);"></span>
+        <span style="flex:1"></span>
+        <button class="btn-secondary" onclick="_cargarBienvenidas()">Revisar a quién reenviar</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;">
+        Si una bienvenida no salió (por ejemplo, cuando Brevo bloqueó el servidor del 11 al 19 de diciembre), aquí puedes reenviarla.
+        No se envía nada hasta que pulses «Reenviar» y lo confirmes.
+      </div>
+      <div id="_bien_lista"></div>
+      <div id="_bien_msg" class="msg"></div>
+    </div>
     <div id="pilotoProbadores"></div>
     <div id="pilotoComentarios"></div>
   </div>
@@ -623,27 +677,58 @@ function _multiSelectConOtro(idBase, catalogo, valorActual) {
       <div class="multi-select-input" onclick="_abrirMultiSelect('${idBase}')" id="${idBase}_display">
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
           ${chipsHtml}${chipsOtroHtml}
-          <input type="text" class="multi-search" id="${idBase}_search" placeholder="${valoresFiltr.length > 0 || tieneOtro ? 'Agregar más…' : 'Busca y selecciona…'}" oninput="_filtrarMultiSelect('${idBase}', event)" style="flex:1;min-width:80px;border:none;background:transparent;outline:none;color:var(--text,#f1f5f9);font-size:13px;">
+          <input type="text" class="multi-search" id="${idBase}_search" placeholder="${valoresFiltr.length > 0 || tieneOtro ? 'Agregar más…' : 'Busca y selecciona…'}" oninput="_filtrarMultiSelect('${idBase}', event)" onkeydown="_onKeyBuscarMulti('${idBase}', event)" style="flex:1;min-width:80px;border:none;background:transparent;outline:none;color:var(--text,#f1f5f9);font-size:14px;">
         </div>
       </div>
-      <div class="multi-dropdown" id="${idBase}_dropdown" tabindex="-1" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--bg2,#12151f);border:1px solid var(--border,#1e2a3a);border-top:none;border-radius:0 0 8px 8px;max-height:300px;overflow-y:auto;z-index:1000;margin-top:-1px;">
+      <div class="multi-dropdown" id="${idBase}_dropdown" tabindex="-1" style="display:none;">
         <div class="multi-options" id="${idBase}_options">
           ${opcionesHtml}
-          <div class="multi-option" data-value="__otro__" onclick="_activarOtroMulti('${idBase}', event)" style="padding:10px 12px;color:var(--text,#f1f5f9);cursor:pointer;border-bottom:1px solid var(--border,#1e2a3a);font-size:13px;transition:background 120ms ease;">Otro (especificar)</div>
+          <div class="multi-option" data-value="__otro__" onclick="_activarOtroMulti('${idBase}', event)">Otro (especificar)</div>
         </div>
-        <input type="text" id="${idBase}_otro" class="multi-otro-input" placeholder="Especifica aquí…" style="display:none;width:100%;padding:10px 12px;border:none;border-top:1px solid var(--border,#1e2a3a);background:var(--bg,#0a0f1c);color:var(--text,#f1f5f9);font-size:13px;outline:none;" onkeydown="_onKeyOtroMulti('${idBase}', event)">
+        <div id="${idBase}_otroFila" style="display:none;gap:6px;align-items:center;border-top:1px solid var(--border,#1e2a3a);padding:6px;">
+          <input type="text" id="${idBase}_otro" class="multi-otro-input" placeholder="Escribe aquí…" style="border:1px solid var(--border2,#2a3547);border-radius:6px;padding:8px 10px;" onkeydown="_onKeyOtroMulti('${idBase}', event)">
+          <button type="button" onmousedown="event.preventDefault()" onclick="_confirmarOtroMulti('${idBase}', true, event)" style="padding:8px 12px;border-radius:6px;border:none;background:var(--blue2,#2563eb);color:#fff;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;">Agregar</button>
+        </div>
       </div>
     </div>
     <style>
-      .multi-chip { background:rgba(59,130,246,.2);color:#93c5fd;padding:3px 8px;border-radius:6px;font-size:13px;display:inline-flex;align-items:center;white-space:nowrap; }
-      .multi-select-input { width:100%;padding:8px 10px;border-radius:7px;background:var(--bg,#0a0f1c);border:1px solid var(--border,#1e2a3a);color:var(--text,#f1f5f9);font-size:13px;cursor:text;display:flex;flex-wrap:wrap;align-items:center;gap:6px;position:relative; }
-      .multi-option { padding:10px 12px;color:var(--text,#f1f5f9);cursor:pointer;border-bottom:1px solid var(--border,#1e2a3a);font-size:13px;transition:background 120ms ease; }
-      .multi-option:hover { background:var(--bg3,#181c2a); }
-      .multi-option.hidden { display:none; }
+      .multi-select-wrapper { position: relative; margin-bottom: 8px; }
+      .multi-select-input {
+        width: 100%; padding: 10px 12px; border-radius: 8px; background: var(--bg,#0a0f1c);
+        border: 1.5px solid var(--border,#1e2a3a); color: var(--text,#f1f5f9); font-size: 14px;
+        cursor: text; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      }
+      .multi-select-input:focus-within { border-color: var(--blue,#3b82f6); }
+      :root[data-theme="light"] .multi-chip { color: #1e3a8a; background: #dbeafe; }
+      :root[data-theme="light"] .multi-chip button { color: #1e3a8a; }
+      .multi-chip {
+        background: rgba(59, 130, 246, 0.2); color: #bfdbfe; padding: 3px 8px;
+        border-radius: 6px; font-size: 13px; display: inline-flex; align-items: center;
+        white-space: nowrap;
+      }
+      /* Fix UX-MULTI-04: la lista se abre dentro del flujo (empuja el contenido) en vez
+         de flotar encima; antes tapaba el botón de guardar y el toque caía en la lista. */
+      .multi-dropdown {
+        position: static; background: var(--bg2,#12151f);
+        border: 1.5px solid var(--border,#1e2a3a); border-top: none; border-radius: 0 0 8px 8px;
+        max-height: 240px; overflow-y: auto; margin-top: -1px;
+      }
+      .multi-options { display: flex; flex-direction: column; }
+      .multi-option {
+        padding: 10px 12px; color: var(--text,#f1f5f9); cursor: pointer; border-bottom: 1px solid var(--border,#1e2a3a);
+        font-size: 14px; transition: background var(--t-fast,120ms);
+      }
+      .multi-option:hover { background: var(--bg3,#181c2a); }
+      .multi-option.hidden { display: none; }
+      .multi-otro-input {
+        width: 100%; padding: 10px 12px; border: none; border-top: 1px solid var(--border,#1e2a3a);
+        background: var(--bg,#0a0f1c); color: var(--text,#f1f5f9); font-size: 14px; outline: none;
+      }
     </style>
   `;
 }
 
+/* Abre el dropdown del multi-select */
 function _abrirMultiSelect(idBase) {
   /* Fix UX-MULTI-01: antes el clic alternaba abrir/cerrar y no había forma
      de salir de la lista (ni clic afuera, ni Escape, ni Tab). Ahora el clic
@@ -660,22 +745,20 @@ function _cerrarMultiSelects(exceptoIdBase) {
   document.querySelectorAll('.multi-dropdown').forEach(dd => {
     if (exceptoIdBase && dd.id === exceptoIdBase + '_dropdown') return;
     if (dd.style.display !== 'none') {
+      // Fix UX-MULTI-03: lo escrito en «Otro» se agrega aunque no se presione Enter
+      _confirmarOtroMulti(dd.id.replace(/_dropdown$/, ''), false);
       dd.style.display = 'none';
-      const otro = dd.querySelector('.multi-otro-input');
-      if (otro && !otro.value.trim()) otro.style.display = 'none';
     }
   });
 }
 
 if (!window._multiSelectCierreInstalado) {
   window._multiSelectCierreInstalado = true;
-  // Clic (o toque) fuera de la lista → cerrar
-  document.addEventListener('mousedown', e => {
+  // Clic (o toque) fuera de la lista → cerrar. Se usa «click» y no «mousedown»:
+  // cerrar en mousedown movía la página y el clic en el botón de abajo se perdía.
+  document.addEventListener('click', e => {
     if (!e.target.closest || !e.target.closest('.multi-select-wrapper')) _cerrarMultiSelects();
   }, true);
-  document.addEventListener('touchstart', e => {
-    if (!e.target.closest || !e.target.closest('.multi-select-wrapper')) _cerrarMultiSelects();
-  }, { capture: true, passive: true });
   // Escape → cerrar
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && document.querySelector('.multi-dropdown:not([style*="display: none"]):not([style*="display:none"])')) {
@@ -690,11 +773,14 @@ if (!window._multiSelectCierreInstalado) {
     const destino = e.relatedTarget;
     if (destino && w.contains(destino)) return;
     if (!destino) return;   // clic dentro de la lista (opciones no enfocables): no cerrar
+    // Si el foco va a un botón o enlace, lo cierra el «click» (cerrar aquí movería el botón bajo el puntero)
+    if (destino.closest && destino.closest('button, a, [role="button"]')) return;
     const dd = w.querySelector('.multi-dropdown');
-    if (dd) dd.style.display = 'none';
+    if (dd) { _confirmarOtroMulti(dd.id.replace(/_dropdown$/, ''), false); dd.style.display = 'none'; }
   });
 }
 
+/* Agrega un chip al multi-select */
 function _agregarChip(idBase, valor, event) {
   if (event) event.stopPropagation();
   const values = JSON.parse(document.getElementById(idBase + '_values')?.value || '[]');
@@ -708,6 +794,7 @@ function _agregarChip(idBase, valor, event) {
   _filtrarMultiSelect(idBase);
 }
 
+/* Quita un chip del multi-select */
 function _quitarChip(idBase, valor, event) {
   if (event) event.preventDefault();
   const values = JSON.parse(document.getElementById(idBase + '_values')?.value || '[]');
@@ -718,41 +805,87 @@ function _quitarChip(idBase, valor, event) {
   document.getElementById(idBase + '_search').focus();
 }
 
+/* Activa el campo "Otro" en el multi-select */
 function _activarOtroMulti(idBase, event) {
   if (event) event.stopPropagation();
+  // Si ya escribió algo en el buscador, ese texto es el valor nuevo: se agrega directo
+  const search = document.getElementById(idBase + '_search');
+  const pendiente = (search?.value || '').trim();
+  if (pendiente) {
+    _agregarValorLibre(idBase, pendiente);
+    const dd = document.getElementById(idBase + '_dropdown'); if (dd) dd.style.display = 'none';
+    return;
+  }
+  const fila = document.getElementById(idBase + '_otroFila');
   const otroInput = document.getElementById(idBase + '_otro');
-  if (otroInput) {
-    otroInput.style.display = '';
-    otroInput.focus();
-  }
+  if (fila) fila.style.display = 'flex';
+  if (otroInput) otroInput.focus();
 }
 
+/* Agrega un valor escrito por la persona (no está en el catálogo) */
+function _agregarValorLibre(idBase, texto) {
+  texto = (texto || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+  const hid = document.getElementById(idBase + '_values');
+  if (!texto || !hid) return false;
+  const values = JSON.parse(hid.value || '[]');
+  if (!values.some(v => v.toLowerCase() === texto.toLowerCase())) values.push(texto);
+  hid.value = JSON.stringify(values);
+  _reconstruirMultiSelect(idBase);
+  _filtrarMultiSelect(idBase);
+  return true;
+}
+
+/* Confirma lo escrito en «Otro»: con Enter, con el botón Agregar o al salir de la lista */
+function _confirmarOtroMulti(idBase, mantenerAbierto, event) {
+  if (event) event.stopPropagation();
+  const otroInput = document.getElementById(idBase + '_otro');
+  const fila = document.getElementById(idBase + '_otroFila');
+  const texto = (otroInput?.value || '').trim();
+  if (texto) { _agregarValorLibre(idBase, texto); otroInput.value = ''; }
+  if (fila) fila.style.display = 'none';
+  // Tras agregar se cierra la lista para que no tape los botones de abajo
+  const dd = document.getElementById(idBase + '_dropdown');
+  if (dd && (texto || !mantenerAbierto)) dd.style.display = 'none';
+}
+
+/* Maneja Enter en el campo "Otro" del multi-select */
 function _onKeyOtroMulti(idBase, event) {
-  if (event.key === 'Enter') {
-    const otroInput = document.getElementById(idBase + '_otro');
-    const texto = (otroInput?.value || '').trim();
-    if (texto) {
-      const values = JSON.parse(document.getElementById(idBase + '_values')?.value || '[]');
-      values.push(texto);
-      document.getElementById(idBase + '_values').value = JSON.stringify(values);
-      otroInput.value = '';
-      otroInput.style.display = 'none';
-      _reconstruirMultiSelect(idBase);
-      _abrirMultiSelect(idBase);
-    }
-  }
+  if (event.key === 'Enter') { event.preventDefault(); _confirmarOtroMulti(idBase, true); }
 }
 
+/* Enter en el buscador: elige la única opción que coincide, o agrega el texto tal cual */
+function _onKeyBuscarMulti(idBase, event) {
+  if (event.key !== 'Enter') return;
+  event.preventDefault();
+  const texto = (event.target.value || '').trim();
+  if (!texto) return;
+  const visibles = [...document.querySelectorAll(`#${idBase}_options .multi-option:not(.hidden)`)]
+    .map(o => o.getAttribute('data-value')).filter(v => v !== '__otro__');
+  const exacta = visibles.find(v => v.toLowerCase() === texto.toLowerCase());
+  if (exacta || visibles.length === 1) _agregarChip(idBase, exacta || visibles[0]);
+  else _agregarValorLibre(idBase, texto);
+  const s = document.getElementById(idBase + '_search'); if (s) { s.value = ''; s.focus(); }
+  _filtrarMultiSelect(idBase);
+  const dd = document.getElementById(idBase + '_dropdown'); if (dd) dd.style.display = 'none';
+}
+
+/* Filtra las opciones del multi-select según el texto buscado */
 function _filtrarMultiSelect(idBase, event) {
-  const search = (document.getElementById(idBase + '_search')?.value || '').toLowerCase();
+  const crudo = (document.getElementById(idBase + '_search')?.value || '').trim();
+  const search = crudo.toLowerCase();
   const options = document.querySelectorAll(`#${idBase}_options .multi-option`);
   options.forEach(opt => {
     const valor = opt.getAttribute('data-value');
     const visible = valor === '__otro__' || valor.toLowerCase().includes(search);
     opt.classList.toggle('hidden', !visible);
+    // La opción «Otro» se convierte en «+ Agregar "texto"» mientras se escribe
+    if (valor === '__otro__') opt.textContent = crudo ? `+ Agregar «${crudo}»` : 'Otro (especificar)';
   });
+  const dd = document.getElementById(idBase + '_dropdown');
+  if (dd && crudo && dd.style.display === 'none') dd.style.display = '';
 }
 
+/* Reconstruye el display del multi-select tras cambios */
 function _reconstruirMultiSelect(idBase) {
   const values = JSON.parse(document.getElementById(idBase + '_values')?.value || '[]');
   const display = document.getElementById(idBase + '_display');
@@ -764,22 +897,38 @@ function _reconstruirMultiSelect(idBase) {
     </div>
   `).join('');
 
+  const searchInput = document.getElementById(idBase + '_search');
   const placeholder = values.length > 0 ? 'Agregar más…' : 'Busca y selecciona…';
 
   display.innerHTML = `
     <div style="display:flex;flex-wrap:wrap;gap:6px;width:100%;">
       ${chipsHtml}
-      <input type="text" class="multi-search" id="${idBase}_search" placeholder="${placeholder}" oninput="_filtrarMultiSelect('${idBase}', event)" style="flex:1;min-width:80px;border:none;background:transparent;outline:none;color:var(--text,#f1f5f9);font-size:13px;">
+      <input type="text" class="multi-search" id="${idBase}_search" placeholder="${placeholder}" oninput="_filtrarMultiSelect('${idBase}', event)" onkeydown="_onKeyBuscarMulti('${idBase}', event)" style="flex:1;min-width:80px;border:none;background:transparent;outline:none;color:var(--text,#f1f5f9);font-size:14px;">
     </div>
   `;
 }
 
+/* Lee los valores finales de un multi-select: array de strings */
 function _valorMultiSelectConOtro(idBase) {
+  // Lo que quedó escrito en «Otro» sin confirmar también cuenta (Fix UX-MULTI-03)
+  const otro = document.getElementById(idBase + '_otro');
+  if (otro && otro.value.trim()) _confirmarOtroMulti(idBase, false);
   const values = JSON.parse(document.getElementById(idBase + '_values')?.value || '[]');
   return values.filter(v => v && v.trim());
 }
 
-let ADMIN_KEY = sessionStorage.getItem('atdc_admin_key') || '';
+/* Recordar sesión (2026-12-19): si en este dispositivo se marcó «Mantener la
+   sesión», la clave guardada vale 30 días; «Cerrar sesión» la borra. */
+function _claveRecordada() {
+  try {
+    const r = JSON.parse(localStorage.getItem('atdc_admin_recordar') || 'null');
+    if (r && r.k && r.hasta > Date.now()) return r.k;
+    localStorage.removeItem('atdc_admin_recordar');
+  } catch (e) {}
+  return '';
+}
+let ADMIN_KEY = sessionStorage.getItem('atdc_admin_key') || _claveRecordada();
+if (ADMIN_KEY) { try { sessionStorage.setItem('atdc_admin_key', ADMIN_KEY); } catch (e) {} }
 let LISTADO = [];
 
 // REQ-INFORME-REVISION-MAIL: dashboard.html?participante=P007 abre su ficha (también tras iniciar sesión)
@@ -797,6 +946,7 @@ if (!ADMIN_KEY) {
 function _salir() {
   sessionStorage.removeItem('atdc_admin_key');
   sessionStorage.removeItem('atdc_admin_path');
+  try { localStorage.removeItem('atdc_admin_recordar'); } catch (e) {}
   window.location.replace('/admin');
 }
 
@@ -2187,12 +2337,13 @@ function _renderDetalle(p) {
       <div class="field-row">
         <div class="field">
           <label for="_d_plan">Plan contratado</label>
-          <select id="_d_plan">
-            ${['Inicial','Esencial','Profesional','Premium'].map(pl => `<option value="${pl}" ${pl===p.plan?'selected':''}>${pl}</option>`).join('')}
+          <select id="_d_plan" data-actual="${escHtml(_planNormal(p.plan))}" onchange="_avisoCambioPlan()">
+            ${['Inicial','Esencial','Profesional','Premium'].map(pl => `<option value="${pl}" ${pl===_planNormal(p.plan)?'selected':''}>${pl}</option>`).join('')}
           </select>
+          <div id="_d_plan_aviso" style="display:none;font-size:11.5px;color:var(--amber,#F59E0B);margin-top:4px;"></div>
         </div>
         <div class="field" style="display:flex;align-items:flex-end;gap:8px;">
-          <button class="btn-primary" onclick="_guardarDatos('${escHtml(p.id)}')">Guardar datos</button>
+          <button class="btn-primary" id="_d_guardar_btn" onclick="_guardarDatos('${escHtml(p.id)}')">Guardar cambios</button>
           <button class="btn-secondary" id="_d_plan_btn" onclick="_aprobarPlan('${escHtml(p.id)}')" title="Activa el plan elegido de inmediato y lo marca como cortesía (no cuenta como venta). Para un pago ya recibido, usa «Confirmar pago».">Conceder de cortesía (sin pago)</button>
         </div>
       </div>
@@ -2441,7 +2592,33 @@ function _mostrarMsg(elId, texto, esError) {
   el.style.color = esError ? 'var(--red)' : 'var(--green)';
 }
 
+// Fix ADMIN-PLAN-02: el plan elegido en la ficha no se guardaba con «Guardar»
+// (solo nombre, cargo, sector y renta). Ahora «Guardar cambios» también cambia el plan.
+function _planNormal(pl) {
+  const t = String(pl || '').trim().toLowerCase();
+  return ({ inicial: 'Inicial', esencial: 'Esencial', profesional: 'Profesional', premium: 'Premium' })[t] || 'Inicial';
+}
+function _avisoCambioPlan() {
+  const sel = document.getElementById('_d_plan'), av = document.getElementById('_d_plan_aviso');
+  if (!sel || !av) return;
+  const cambia = sel.value !== sel.dataset.actual;
+  av.style.display = cambia ? 'block' : 'none';
+  av.textContent = cambia ? `Cambiará de ${sel.dataset.actual} a ${sel.value} al presionar «Guardar cambios»` +
+    (sel.value === 'Inicial' ? '.' : ' (como cortesía, sin pago).') : '';
+}
 async function _guardarDatos(id) {
+  const sel = document.getElementById('_d_plan');
+  const planNuevo = sel ? sel.value : '';
+  const cambiaPlan = !!sel && planNuevo !== sel.dataset.actual;
+  if (cambiaPlan) {
+    const cortesia = planNuevo !== 'Inicial';
+    const ok = await atdcConfirmar(cortesia
+      ? `¿Cambiar el plan de ${sel.dataset.actual} a ${planNuevo}? Se activa ahora como cortesía (sin pago) y no cuenta como venta. Si la persona pagó, cancela y usa «Confirmar pago».`
+      : `¿Cambiar el plan de ${sel.dataset.actual} a Inicial (gratis)?`);
+    if (!ok) return;
+  }
+  const btn = document.getElementById('_d_guardar_btn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
   try {
     const body = {
       nombre: document.getElementById('_d_nombre').value.trim(),
@@ -2450,9 +2627,19 @@ async function _guardarDatos(id) {
       renta_objetivo: _valorMultiSelectConOtro('_d_renta'),
     };
     await _apiSend('PUT', `/api/admin/participantes/${id}`, body);
-    _mostrarMsg('_d_msg', 'Datos guardados.', false);
+    let msg = 'Datos guardados.';
+    if (cambiaPlan) {
+      const data = await _apiSend('PATCH', `/api/admin/participantes/${id}/plan`,
+                                  { plan: planNuevo, cortesia: planNuevo !== 'Inicial' ? true : null });
+      sel.dataset.actual = planNuevo; _avisoCambioPlan();
+      msg = `Datos guardados. Plan cambiado a ${planNuevo}` + (planNuevo !== 'Inicial' ? ' (cortesía, sin pago).' : '.');
+      // Recarga la ficha (acceso, vigencia) y vuelve a mostrar el mensaje encima
+      setTimeout(async () => { try { await abrirDetalle(id); _mostrarMsg('_d_msg', msg, false); } catch (e) {} }, 300);
+    }
+    _mostrarMsg('_d_msg', msg, false);
     cargarListado();
   } catch (e) { _mostrarMsg('_d_msg', e.message, true); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; } }
 }
 
 async function _aprobarPlan(id) {
@@ -2708,6 +2895,57 @@ async function _exportarEspera() {
     a.href = URL.createObjectURL(b); a.download = `lista_espera_atdc_${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   } catch (e) { atdcAvisar(e.message); }
+}
+// Reenvío de la bienvenida del piloto: lista con casillas y envío solo a los marcados
+const _BIEN_ESTADO = { fallida: ['No salió', 'var(--red,#EF4444)'], sin_confirmar: ['Sin confirmar', 'var(--muted)'], enviada: ['Enviada', 'var(--green,#10B981)'] };
+let BIENVENIDAS = [];
+async function _cargarBienvenidas() {
+  const w = document.getElementById('_bien_lista');
+  w.innerHTML = '<div class="loading">Revisando bienvenidas…</div>';
+  try {
+    const d = await _apiGet('/api/admin/piloto/bienvenidas');
+    BIENVENIDAS = d.probadores || [];
+    _pintarBienvenidas();
+  } catch (e) { w.innerHTML = `<div class="empty">No se pudo revisar: ${escHtml(e.message)}</div>`; }
+}
+function _pintarBienvenidas() {
+  const w = document.getElementById('_bien_lista');
+  const pend = BIENVENIDAS.filter(x => x.estado === 'fallida').length;
+  document.getElementById('_bien_resumen').textContent = pend ? `${pend} sin bienvenida` : '';
+  if (!BIENVENIDAS.length) { w.innerHTML = '<div class="empty" style="margin-top:8px;">Aún no hay probadores del piloto.</div>'; return; }
+  w.innerHTML = `<div class="pil-tabla-wrap" style="margin-top:10px;"><table><thead><tr><th>Elegir</th><th>Persona</th><th>Correo</th><th>Se inscribió</th><th>Bienvenida</th></tr></thead><tbody>
+    ${BIENVENIDAS.map((x, i) => { const [t, c] = _BIEN_ESTADO[x.estado] || ['—', 'var(--muted)'];
+      const off = x.bloqueado || !x.email;
+      return `<tr><td><input type="checkbox" id="_bien_${i}" data-id="${escHtml(x.id)}" ${x.estado === 'fallida' && !off ? 'checked' : ''} ${off ? 'disabled' : ''} onchange="_contarBienvenidas()" aria-label="Reenviar a ${escHtml(x.nombre)}"></td>
+        <td><label for="_bien_${i}" style="cursor:pointer;"><div style="font-weight:600;">${escHtml(x.nombre)}</div><div style="font-size:11.5px;color:var(--muted);">${escHtml(x.id)}</div></label></td>
+        <td>${escHtml(x.email || '—')}${x.bloqueado ? ' <span class="badge badge-muted">lista negra</span>' : ''}</td>
+        <td style="white-space:nowrap;color:var(--muted);">${x.desde ? _fmtFecha(x.desde) : '—'}</td>
+        <td style="white-space:nowrap;"><span style="font-size:12px;font-weight:700;color:${c};">${t}</span>${x.enviada_en ? `<div style="font-size:11px;color:var(--muted);">${_fmtFecha(x.enviada_en)}</div>` : ''}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">«No salió»: se inscribió mientras el correo estaba bloqueado o el envío falló. «Sin confirmar»: se inscribió antes de que el sistema anotara el resultado; probablemente sí la recibió.</div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap;">
+      <button class="btn-primary" id="_bien_btn" onclick="_reenviarBienvenidas()">Reenviar bienvenida</button>
+      <span id="_bien_cuenta" style="font-size:12.5px;color:var(--muted);"></span>
+    </div>`;
+  _contarBienvenidas();
+}
+function _idsBienvenidas() { return Array.from(document.querySelectorAll('#_bien_lista input[type=checkbox]:checked')).map(c => c.dataset.id); }
+function _contarBienvenidas() {
+  const n = _idsBienvenidas().length; const b = document.getElementById('_bien_btn'); if (!b) return;
+  b.disabled = n === 0;
+  b.textContent = n ? `Reenviar bienvenida a ${n} ${n === 1 ? 'persona' : 'personas'}` : 'Reenviar bienvenida';
+  document.getElementById('_bien_cuenta').textContent = n ? '' : 'Marca al menos una persona.';
+}
+async function _reenviarBienvenidas() {
+  const ids = _idsBienvenidas(); if (!ids.length) return;
+  if (!await atdcConfirmar(`Se enviará el correo de bienvenida del piloto a ${ids.length} ${ids.length === 1 ? 'persona' : 'personas'}. ¿Enviar ahora?`, { ok: 'Enviar' })) return;
+  const b = document.getElementById('_bien_btn'); b.disabled = true; b.textContent = 'Enviando…';
+  try {
+    const r = await _apiSend('POST', '/api/admin/piloto/reenviar-bienvenidas', { ids });
+    const malos = (r.resultados || []).filter(x => !x.ok);
+    _mostrarMsg('_bien_msg', `Enviadas: ${r.enviados}.` + (malos.length ? ` No salieron ${malos.length}: ` + malos.map(m => `${m.nombre || m.id} (${m.motivo})`).join('; ') : ''), malos.length > 0);
+    await _cargarBienvenidas();
+  } catch (e) { _mostrarMsg('_bien_msg', e.message, true); _contarBienvenidas(); }
 }
 function _promTxt(v, max) { return v == null ? '—' : `${String(v).replace('.', ',')}${max ? ` / ${max}` : ''}`; }
 function renderPiloto() {
