@@ -8826,7 +8826,10 @@ function _msgGraficos(tipo) {
 function _abrirGraficos() {
   const h = _htmlGraficos('ambos');
   if (!h) { atdcAvisar('Todavía no hay resultados: primero haz el test DISC y el test Kostick.'); return; }
-  _modalPassword('_grafModal', '📈 Mis gráficos DISC y Kostick', `<div style="max-height:72vh;overflow:auto;">${h}</div>`);
+  const ov = _modalPassword('_grafModal', '📈 Mis gráficos DISC y Kostick', `<div style="max-height:74vh;overflow:auto;">${h}</div>`);
+  // los tres gráficos DISC van lado a lado: la ventana se ensancha (en el teléfono ocupa el ancho disponible)
+  const caja = (ov || document.getElementById('_grafModal'))?.firstElementChild;
+  if (caja) { caja.style.maxWidth = '820px'; caja.style.padding = '22px 20px'; }
 }
 function _pintarBotonGraficos() {
   const b = document.getElementById('btnGraficos'); if (!b) return;
