@@ -240,6 +240,7 @@
     <a class="nav-item" data-sec="secDonut" href="#secDonut"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Planes</a>
     <a class="nav-item" data-sec="secTareas" href="#secTareas"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg> Tareas</a>
     <a class="nav-item" data-sec="secSaldoIA" href="#secSaldoIA">💳 Saldo IA</a>
+    <a class="nav-item" data-sec="secCostos" href="#secCostos">💰 Costos</a>
     <a class="nav-item" data-sec="secParticipantes" href="#secParticipantes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> Participantes</a>
     <a class="nav-item" data-sec="secPiloto" href="#secPiloto">🎁 Piloto</a>
     <a class="nav-item" data-sec="secRecordatorios" href="#secRecordatorios">📬 Recordatorios</a>
@@ -297,6 +298,19 @@
       <div style="font-size:12px;color:var(--muted);margin-top:6px;">Tip: escribe el «Remaining balance» que muestra Anthropic justo después de cargar. Desde ese momento la app descuenta lo que se use. Si solo cambias el aviso, deja vacío el saldo.</div>
     </details>
     <div id="_ia_msg" class="msg"></div>
+  </div>
+
+  <div class="panel-section" id="secCostos">
+    <h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">💰 Costo de la IA por participante
+      <span style="flex:1"></span>
+      <button class="btn-secondary" onclick="_descargarCostosCSV()">Descargar Excel (CSV)</button>
+      <button class="btn-secondary" onclick="cargarCostos()">Actualizar</button>
+    </h2>
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">
+      Costo real de cada uso de la IA: los tokens que consumió cada consulta multiplicados por el precio oficial de Anthropic.
+      Se asigna a la persona que hizo la consulta. Lo que hace el consultor desde el panel o las pruebas del sistema van aparte.
+    </div>
+    <div id="costosCont"><div class="loading">Cargando costos…</div></div>
   </div>
 
   <div class="panel-section" id="secParticipantes" style="padding-bottom:4px;">
@@ -2913,7 +2927,7 @@ function _pintarSaldoIA(d) {
   const bajo = d.restante_estimado_usd != null && d.restante_estimado_usd < (d.umbral_usd || 0);
   const restante = d.restante_estimado_usd == null
     ? kpi('Saldo estimado', '—', 'Anota tu saldo abajo para calcularlo')
-    : kpi('Saldo estimado', _fmtUSD(d.restante_estimado_usd) + usdClp(d.restante_estimado_usd),
+    : kpi('Saldo estimado', _fmtUSD(d.restante_estimado_usd) + (d.dolar_clp ? `<div style="font-size:15px;font-weight:700;margin-top:2px;">${_fmtCLP(d.restante_estimado_usd * d.dolar_clp)} <span style="font-size:11px;font-weight:600;color:var(--muted);">pesos chilenos</span></div>` : ''),
           `Cargaste ${_fmtUSD(d.cargado_usd)} el ${_fmtFechaHora(d.cargado_en).split(',')[0]} · aviso bajo ${_fmtUSD(d.umbral_usd)}`,
           bajo ? 'var(--red,#EF4444)' : '');
   const duracion = d.dias_restantes_estimados == null ? '—'
@@ -2974,6 +2988,66 @@ async function _probarIA() {
     await cargarSaldoIA();
   } catch (e) { _mostrarMsg('_ia_msg', e.message, true); }
   finally { btn.disabled = false; btn.textContent = o; }
+}
+
+// ===== COSTOS POR PARTICIPANTE (REQ-ADMIN-COSTOS) =====
+let COSTOS_IA = null;
+function _usdClpCelda(usd, clpv) { return `<span style="white-space:nowrap;">${_fmtUSD(usd)}</span>${clpv != null && clpv >= 1 ? `<div style="font-size:11.5px;color:var(--muted);">${_fmtCLP(clpv)}</div>` : ''}`; }
+function _pintarCostos(d) {
+  COSTOS_IA = d;
+  const w = document.getElementById('costosCont');
+  const kpi = (l, v, sub) => `<div class="kpi-card"><div class="kpi-label">${l}</div><div class="kpi-value" style="font-size:20px;">${v}</div><div class="kpi-sub">${sub}</div></div>`;
+  const dosLineas = (usd, clpv) => usd == null ? '—' : `${_fmtUSD(usd)}${clpv != null ? `<div style="font-size:15px;font-weight:700;margin-top:2px;">${_fmtCLP(clpv)} <span style="font-size:11px;font-weight:600;color:var(--muted);">CLP</span></div>` : ''}`;
+  const desde = d.desde ? _fmtFechaHora(d.desde).split(',')[0] : 'hoy';
+  const filaAcc = d.por_accion.map(a => `<tr><td>${escHtml(a.accion)}</td><td style="text-align:right;">${a.llamadas.toLocaleString('es-CL')}</td>
+      <td style="text-align:right;">${_usdClpCelda(a.usd, a.clp)}</td><td style="text-align:right;white-space:nowrap;">${_fmtUSD(a.promedio_usd)}</td></tr>`).join('');
+  const filaPlan = d.por_plan.map(p => `<tr><td>${escHtml(p.plan)}</td><td style="text-align:right;">${p.personas.toLocaleString('es-CL')}</td>
+      <td style="text-align:right;">${_usdClpCelda(p.promedio_usd, p.promedio_clp)}</td><td style="text-align:right;white-space:nowrap;">${_fmtUSD(p.usd)}</td></tr>`).join('');
+  const filaPart = d.participantes.map(f => {
+    const nom = f.existe ? `<a href="#" style="color:var(--blue2,#3B82F6);font-weight:600;" onclick="abrirDetalle('${escHtml(f.id)}');return false;">${escHtml(f.nombre)}</a>` : `<span style="color:var(--muted);">${escHtml(f.nombre)}</span>`;
+    const acc = f.acciones.slice(0, 3).map(a => `${escHtml(a.accion)}: ${_fmtUSD(a.usd)}`).join('<br>');
+    return `<tr data-nombre="${escHtml((f.nombre || '').toLowerCase())}"><td>${nom}</td><td>${escHtml(f.plan)}</td><td style="text-align:right;">${f.llamadas.toLocaleString('es-CL')}</td>
+      <td style="text-align:right;font-weight:600;">${_usdClpCelda(f.usd, f.clp)}</td><td style="font-size:12px;color:var(--muted);">${acc}</td><td style="font-size:12px;">${_fmtFechaHora(f.ultima)}</td></tr>`;
+  }).join('');
+  w.innerHTML = `
+    <div class="resumen-grid">
+      ${kpi('Saldo estimado', dosLineas(d.saldo_usd, d.saldo_clp), 'Lo que queda en Anthropic (detalle en «Saldo IA»)')}
+      ${kpi('Gasto total registrado', dosLineas(d.total_usd, d.total_clp), `Desde el ${desde}`)}
+      ${kpi('Costo promedio por persona', dosLineas(d.promedio_por_persona_usd, d.promedio_por_persona_clp), `Entre ${d.personas_con_uso.toLocaleString('es-CL')} personas que usaron la IA`)}
+      ${kpi('Personas que usaron la IA', `${d.personas_con_uso.toLocaleString('es-CL')} <span style="font-size:13px;color:var(--muted);font-weight:600;">de ${d.registrados.toLocaleString('es-CL')} registradas</span>`, 'Quien no usa la IA no genera costo')}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:6px 0 14px;">
+      <div><div style="font-size:13px;font-weight:600;margin-bottom:6px;">En qué se gasta</div>
+        ${filaAcc ? `<div style="overflow-x:auto;"><table><thead><tr><th>Función</th><th style="text-align:right;">Usos</th><th style="text-align:right;">Total</th><th style="text-align:right;">Por uso</th></tr></thead><tbody>${filaAcc}</tbody></table></div>` : '<div class="empty">Sin usos registrados todavía.</div>'}</div>
+      <div><div style="font-size:13px;font-weight:600;margin-bottom:6px;">Costo promedio por plan</div>
+        ${filaPlan ? `<div style="overflow-x:auto;"><table><thead><tr><th>Plan</th><th style="text-align:right;">Personas</th><th style="text-align:right;">Promedio</th><th style="text-align:right;">Total</th></tr></thead><tbody>${filaPlan}</tbody></table></div>` : '<div class="empty">Sin participantes con uso todavía.</div>'}</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+      <div style="font-size:13px;font-weight:600;">Costo por participante</div><span style="flex:1"></span>
+      <input id="_cost_buscar" type="text" placeholder="Buscar por nombre…" oninput="_filtrarCostos()" style="min-width:200px;max-width:100%;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);">
+    </div>
+    ${filaPart ? `<div style="overflow-x:auto;"><table id="_cost_tabla"><thead><tr><th>Participante</th><th>Plan</th><th style="text-align:right;">Usos IA</th><th style="text-align:right;">Costo</th><th>En qué se gastó (principal)</th><th>Último uso</th></tr></thead><tbody>${filaPart}</tbody></table></div>`
+              : '<div class="empty">Todavía no hay usos de la IA registrados por persona. Se registran desde hoy.</div>'}
+    <div style="font-size:11.5px;color:var(--muted);margin-top:8px;">${d.dolar_clp ? `Pesos calculados con el dólar observado del ${escHtml((d.dolar_fecha || '').split('-').reverse().join('-'))}: ${_fmtCLP(d.dolar_clp)}.` : 'No se pudo obtener el dólar; se muestran solo dólares.'} El registro por persona empezó el ${desde}; lo gastado antes no está asignado a nadie.</div>`;
+}
+function _filtrarCostos() {
+  const q = (document.getElementById('_cost_buscar').value || '').toLowerCase().trim();
+  document.querySelectorAll('#_cost_tabla tbody tr').forEach(tr => { tr.style.display = !q || tr.dataset.nombre.includes(q) ? '' : 'none'; });
+}
+async function cargarCostos() {
+  try { _pintarCostos(await _apiGet('/api/admin/ia/costos')); }
+  catch (e) { document.getElementById('costosCont').innerHTML = `<div class="empty">No se pudieron cargar los costos: ${escHtml(e.message)}</div>`; }
+}
+function _descargarCostosCSV() {
+  if (!COSTOS_IA) return;
+  const num = v => v == null ? '' : String(v).replace('.', ',');
+  const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const filas = [['Participante', 'Plan', 'Usos IA', 'Costo USD', 'Costo CLP', 'Último uso', 'Detalle'].map(esc).join(';')];
+  COSTOS_IA.participantes.forEach(f => filas.push([esc(f.nombre), esc(f.plan), f.llamadas, num(f.usd), f.clp ?? '', esc(f.ultima),
+    esc(f.acciones.map(a => `${a.accion}: ${num(a.usd)}`).join(' | '))].join(';')));
+  const blob = new Blob(['\ufeff' + filas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `costos_ia_${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 async function cargarPiloto() {
@@ -3197,7 +3271,8 @@ function _chipNps(v) {
 cargarListado().finally(() => cargarAuditoria(0));
 cargarPiloto();
 cargarSaldoIA();
-setInterval(cargarSaldoIA, 5 * 60 * 1000);   // el aviso de la IA se refresca solo cada 5 minutos
+cargarCostos();
+setInterval(() => { cargarSaldoIA(); cargarCostos(); }, 5 * 60 * 1000);   // el aviso de la IA se refresca solo cada 5 minutos
 cargarRecordatorios();
 cargarPlantillas();
 cargarEstudiosMercado();
