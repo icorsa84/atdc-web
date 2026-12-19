@@ -115,6 +115,7 @@
   .pil-tabla-wrap { overflow-x:auto; }
   @media (max-width: 700px) { .pil-embudo { grid-template-columns:minmax(80px,40%) 1fr 56px; } }
   @media (max-width: 900px) { .resumen-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width:600px){ .ia-lbl-alt{ visibility:hidden; } }
   .kpi-card { background:var(--bg2); border:1px solid var(--border); border-radius:12px; padding:16px 18px; }
   .kpi-label { font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; margin-bottom:6px; }
   .kpi-value { font-size:26px; font-weight:800; }
@@ -238,6 +239,7 @@
     <a class="nav-item" data-sec="resumenGrid" href="#resumenGrid"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg> Resumen</a>
     <a class="nav-item" data-sec="secDonut" href="#secDonut"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Planes</a>
     <a class="nav-item" data-sec="secTareas" href="#secTareas"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg> Tareas</a>
+    <a class="nav-item" data-sec="secSaldoIA" href="#secSaldoIA">💳 Saldo IA</a>
     <a class="nav-item" data-sec="secParticipantes" href="#secParticipantes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> Participantes</a>
     <a class="nav-item" data-sec="secPiloto" href="#secPiloto">🎁 Piloto</a>
     <a class="nav-item" data-sec="secRecordatorios" href="#secRecordatorios">📬 Recordatorios</a>
@@ -250,6 +252,8 @@
 </nav>
 
 <div class="wrap">
+
+  <div id="iaBanner" role="alert" style="display:none;margin:0 0 14px;padding:12px 16px;border-radius:12px;border:1px solid var(--red,#EF4444);background:rgba(239,68,68,.08);font-size:13.5px;line-height:1.5;"></div>
 
   <!-- ===== RESUMEN ===== -->
   <div id="resumenGrid" class="resumen-grid"></div>
@@ -267,6 +271,32 @@
       <span>Los participantes reciben un correo 7 días antes de que termine su acceso y otro el día que termina; a ti te llega un resumen.</span>
       <div id="_venc_msg" class="msg" style="flex-basis:100%"></div>
     </div>
+  </div>
+
+  <div class="panel-section" id="secSaldoIA">
+    <h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">💳 Saldo y estado de la IA
+      <span style="flex:1"></span>
+      <button class="btn-secondary" id="_ia_probar_btn" onclick="_probarIA()" title="Hace una consulta mínima a la IA (cuesta menos de 1 peso).">Probar la IA ahora</button>
+      <button class="btn-secondary" onclick="cargarSaldoIA()">Actualizar</button>
+    </h2>
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">
+      Anthropic (el proveedor de la IA) no informa el saldo a otras aplicaciones. Por eso aquí ves un <strong>saldo estimado</strong>:
+      lo que anotaste como carga menos lo que la app calcula que costó cada uso de la IA (con los precios oficiales).
+      El saldo exacto está en <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener" style="color:var(--blue2,#3B82F6);">Anthropic → Billing</a>.
+    </div>
+    <div id="saldoIACont"><div class="loading">Cargando saldo de la IA…</div></div>
+    <details id="_ia_form" style="margin-top:12px;">
+      <summary style="cursor:pointer;font-weight:600;font-size:13.5px;">Anotar una carga de saldo o cambiar el aviso</summary>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px;">
+        <div><label for="_ia_cargado" style="display:block;font-size:12px;margin-bottom:3px;">Saldo que tienes ahora en Anthropic (USD)</label>
+          <input id="_ia_cargado" type="text" autocomplete="off" inputmode="decimal" placeholder="Ej. 20" style="width:200px;max-width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);"></div>
+        <div><label for="_ia_umbral" style="display:block;font-size:12px;margin-bottom:3px;">Avisarme cuando quede menos de (USD)</label>
+          <input id="_ia_umbral" type="text" autocomplete="off" inputmode="decimal" placeholder="Ej. 5" style="width:200px;max-width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);"></div>
+        <button class="btn-primary" onclick="_guardarSaldoIA()">Guardar</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;">Tip: escribe el «Remaining balance» que muestra Anthropic justo después de cargar. Desde ese momento la app descuenta lo que se use. Si solo cambias el aviso, deja vacío el saldo.</div>
+    </details>
+    <div id="_ia_msg" class="msg"></div>
   </div>
 
   <div class="panel-section" id="secParticipantes" style="padding-bottom:4px;">
@@ -2846,6 +2876,104 @@ async function _guardarRecordatorios(activo) {
   try { const d = await _apiSend('PUT', '/api/admin/recordatorios', { activo }); _mostrarMsg('_rec_msg', d.mensaje, false); }
   catch (e) { _mostrarMsg('_rec_msg', e.message, true); document.getElementById('_rec_activo').checked = !activo; }
 }
+// ===== SALDO Y ESTADO DE LA IA (REQ-ADMIN-SALDO-IA) =====
+let SALDO_IA = null;
+const _fmtUSD = v => { const n = Number(v || 0); return (n > 0 && n < 0.005) ? 'menos de USD 0,01' : 'USD ' + n.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+const _fmtCLP = v => '$' + Math.round(Number(v || 0)).toLocaleString('es-CL');
+function _fmtFechaHora(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso); if (isNaN(d)) return escHtml(iso);
+  return d.toLocaleString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+function _pintarBannerIA(d) {
+  const b = document.getElementById('iaBanner'); if (!b) return;
+  const bajo = d.restante_estimado_usd != null && d.umbral_usd != null && d.restante_estimado_usd < d.umbral_usd;
+  let txt = '';
+  if (d.estado === 'sin_saldo') txt = '<strong>⛔ La IA no tiene saldo.</strong> Los participantes no pueden analizar su CV, usar el chat ni generar el informe. Carga créditos y anótalo en «Saldo IA».';
+  else if (d.estado === 'clave_invalida') txt = '<strong>⛔ La clave de la IA no funciona.</strong> Revisa ANTHROPIC_API_KEY en Render. Mientras tanto, la IA no responde a los participantes.';
+  else if (bajo) txt = `<strong>⚠️ Al saldo de la IA le queda poco:</strong> aprox. ${_fmtUSD(d.restante_estimado_usd)}. Conviene cargar créditos pronto.`;
+  if (!txt) { b.style.display = 'none'; b.innerHTML = ''; return; }
+  const aviso = d.estado === 'ok';
+  b.style.borderColor = aviso ? 'var(--amber,#F59E0B)' : 'var(--red,#EF4444)';
+  b.style.background = aviso ? 'rgba(245,158,11,.10)' : 'rgba(239,68,68,.08)';
+  b.innerHTML = `${txt} <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener" style="color:var(--blue2,#3B82F6);font-weight:600;">Ir a cargar</a> · <a href="#secSaldoIA" style="color:var(--blue2,#3B82F6);font-weight:600;">Ver detalle</a>`;
+  b.style.display = 'block';
+}
+function _pintarSaldoIA(d) {
+  SALDO_IA = d;
+  const w = document.getElementById('saldoIACont');
+  const est = {
+    ok: ['🟢 Funcionando', 'var(--green,#10B981)', 'La IA respondió la última vez que se usó.'],
+    sin_saldo: ['🔴 Sin saldo', 'var(--red,#EF4444)', 'Anthropic rechazó la última consulta por falta de créditos.'],
+    clave_invalida: ['🔴 Clave inválida', 'var(--red,#EF4444)', 'Anthropic rechazó la clave configurada en Render.'],
+    saturada: ['🟡 Con demora', 'var(--amber,#F59E0B)', 'Anthropic está con mucha demanda; suele pasar solo.'],
+  }[d.estado] || ['⚪ Desconocido', 'var(--muted)', ''];
+  const usdClp = d.dolar_clp ? v => (v * d.dolar_clp >= 1 ? ` <span style="color:var(--muted);font-size:12px;white-space:nowrap;">≈ ${_fmtCLP(v * d.dolar_clp)}</span>` : '') : () => '';
+  const kpi = (l, v, sub, color) => `<div class="kpi-card"><div class="kpi-label">${l}</div><div class="kpi-value" style="${color ? 'color:' + color + ';' : ''}font-size:20px;">${v}</div><div class="kpi-sub">${sub}</div></div>`;
+  const bajo = d.restante_estimado_usd != null && d.restante_estimado_usd < (d.umbral_usd || 0);
+  const restante = d.restante_estimado_usd == null
+    ? kpi('Saldo estimado', '—', 'Anota tu saldo abajo para calcularlo')
+    : kpi('Saldo estimado', _fmtUSD(d.restante_estimado_usd) + usdClp(d.restante_estimado_usd),
+          `Cargaste ${_fmtUSD(d.cargado_usd)} el ${_fmtFechaHora(d.cargado_en).split(',')[0]} · aviso bajo ${_fmtUSD(d.umbral_usd)}`,
+          bajo ? 'var(--red,#EF4444)' : '');
+  const duracion = d.dias_restantes_estimados == null ? '—'
+    : d.dias_restantes_estimados > 365 ? 'Más de 1 año' : `${d.dias_restantes_estimados.toLocaleString('es-CL')} días`;
+  // barras de los últimos 14 días (una sola serie, un solo color)
+  const max = Math.max(...d.ultimos_14_dias.map(x => x.usd), 0);
+  const barras = d.ultimos_14_dias.map((x, i) => {
+    const h = max > 0 ? Math.max(x.usd > 0 ? 4 : 0, Math.round(x.usd / max * 100)) : (x.llamadas > 0 ? 4 : 0);
+    const [a, m, dd] = x.dia.split('-');
+    const tip = `${dd}-${m}-${a}: ${_fmtUSD(x.usd)} · ${x.llamadas.toLocaleString('es-CL')} usos de la IA`;
+    return `<div title="${tip}" aria-label="${tip}" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;">
+      <div style="height:100px;width:100%;display:flex;align-items:flex-end;justify-content:center;">
+        <div style="width:70%;max-width:22px;height:${h}%;background:var(--blue2,#3B82F6);border-radius:4px 4px 0 0;"></div></div>
+      <div class="${(13 - i) % 2 ? 'ia-lbl-alt' : ''}" style="font-size:10.5px;color:var(--muted);white-space:nowrap;">${dd}/${m}</div></div>`;
+  }).join('');
+  w.innerHTML = `
+    <div class="resumen-grid">
+      ${kpi('Estado de la IA', est[0], est[2] + (d.ultima_llamada_ok ? `<br>Último uso correcto: ${_fmtFechaHora(d.ultima_llamada_ok)}` : ''), est[1])}
+      ${restante}
+      ${kpi('Gasto este mes', _fmtUSD(d.gasto_mes_usd) + usdClp(d.gasto_mes_usd), `${(d.llamadas_mes || 0).toLocaleString('es-CL')} usos de la IA`)}
+      ${kpi('Te alcanza para', duracion, d.promedio_diario_usd > 0 ? `Al ritmo de ${_fmtUSD(d.promedio_diario_usd)} diarios (últimos 14 días)` : 'Aún no hay consumo para calcularlo')}
+    </div>
+    ${d.estado !== 'ok' && d.ultimo_error ? `<div style="font-size:12px;color:var(--muted);margin:4px 0 10px;">Detalle técnico (${_fmtFechaHora(d.ultimo_error_en)}): ${escHtml(d.ultimo_error)}</div>` : ''}
+    <div style="font-size:13px;font-weight:600;margin:8px 0 6px;">Gasto diario de los últimos 14 días</div>
+    ${d.ultimos_14_dias.some(x => x.llamadas > 0) ? `<div style="display:flex;gap:4px;align-items:flex-end;padding:6px 0;border-bottom:1px solid var(--border);">${barras}</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Día más alto: ${_fmtUSD(max)}. Pasa el cursor sobre una barra para ver el detalle.</div>`
+      : '<div class="empty">Todavía no hay uso de la IA registrado. El registro empieza desde esta actualización.</div>'}
+    <div style="font-size:11.5px;color:var(--muted);margin-top:8px;">${d.dolar_clp ? `Pesos calculados con el dólar observado del ${escHtml((d.dolar_fecha || '').split('-').reverse().join('-'))}: ${_fmtCLP(d.dolar_clp)}.` : 'No se pudo obtener el valor del dólar; se muestran solo dólares.'}</div>`;
+  const u = document.getElementById('_ia_umbral'); if (u && !u.value && d.umbral_usd != null) u.placeholder = 'Ahora: ' + d.umbral_usd;
+  _pintarBannerIA(d);
+}
+async function cargarSaldoIA() {
+  try { _pintarSaldoIA(await _apiGet('/api/admin/ia/saldo')); }
+  catch (e) { document.getElementById('saldoIACont').innerHTML = `<div class="empty">No se pudo cargar el saldo de la IA: ${escHtml(e.message)}</div>`; }
+}
+async function _guardarSaldoIA() {
+  const c = document.getElementById('_ia_cargado').value.trim().replace(',', '.');
+  const u = document.getElementById('_ia_umbral').value.trim().replace(',', '.');
+  if (!c && !u) { _mostrarMsg('_ia_msg', 'Escribe el saldo que tienes en Anthropic, el monto del aviso, o ambos.', true); return; }
+  const body = {};
+  if (c) { const n = Number(c); if (!(n >= 0)) { _mostrarMsg('_ia_msg', 'El saldo debe ser un número (ej. 20 o 20,50).', true); return; } body.cargado_usd = n; body.nueva_carga = true; }
+  if (u) { const n = Number(u); if (!(n >= 0)) { _mostrarMsg('_ia_msg', 'El aviso debe ser un número (ej. 5).', true); return; } body.umbral_usd = n; }
+  try {
+    const d = await _apiSend('PUT', '/api/admin/ia/saldo', body);
+    _pintarSaldoIA(d);
+    document.getElementById('_ia_cargado').value = ''; document.getElementById('_ia_umbral').value = '';
+    _mostrarMsg('_ia_msg', body.cargado_usd != null ? `Listo: se registró un saldo de ${_fmtUSD(body.cargado_usd)}. Desde ahora la app descuenta lo que se use.` : 'Listo: aviso de saldo bajo actualizado.', false);
+  } catch (e) { _mostrarMsg('_ia_msg', e.message, true); }
+}
+async function _probarIA() {
+  const btn = document.getElementById('_ia_probar_btn'); const o = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Probando…';
+  try {
+    const r = await _apiSend('POST', '/api/admin/ia/probar', {});
+    _mostrarMsg('_ia_msg', (r.ok ? '✅ ' : '⛔ ') + r.mensaje + (r.ok && r.segundos != null ? ` (respondió en ${String(r.segundos).replace('.', ',')} s)` : ''), !r.ok);
+    await cargarSaldoIA();
+  } catch (e) { _mostrarMsg('_ia_msg', e.message, true); }
+  finally { btn.disabled = false; btn.textContent = o; }
+}
+
 async function cargarPiloto() {
   try { PILOTO = await _apiGet('/api/admin/piloto'); renderPiloto(); }
   catch (e) { document.getElementById('pilotoCampanas').innerHTML = `<div class="empty">No se pudo cargar el programa piloto: ${escHtml(e.message)}</div>`; }
@@ -3066,6 +3194,8 @@ function _chipNps(v) {
 // la auditoría espera la lista para saber qué fichas existen (y enlazar solo esas)
 cargarListado().finally(() => cargarAuditoria(0));
 cargarPiloto();
+cargarSaldoIA();
+setInterval(cargarSaldoIA, 5 * 60 * 1000);   // el aviso de la IA se refresca solo cada 5 minutos
 cargarRecordatorios();
 cargarPlantillas();
 cargarEstudiosMercado();
