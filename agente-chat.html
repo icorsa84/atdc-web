@@ -5703,14 +5703,33 @@ function renderMdInforme(md) {
 
   // Paso 1: extraer y procesar tablas ANTES del escape global
   const tablePlaceholders = [];
-  let mdSinTablas = md.replace(/\|(.+)\|\n\|[-\s|]+\|\n((?:\|.+\|\n?)*)/g, (match, header, rows) => {
+  // Fix MD-TABLA-02: una «|» dentro de una celda (p. ej. un titular entre comillas) partía la fila,
+  // y una última fila sin «|» de cierre (informe cortado) quedaba fuera de la tabla.
+  const _celdasFila = (fila, n) => {
+    let t = fila.trim(); if (t.startsWith('|')) t = t.slice(1); if (t.endsWith('|')) t = t.slice(0, -1);
+    const partes = t.split('|'), celdas = [];
+    const abierta = s => ((s.match(/"/g) || []).length % 2 === 1) || ((s.match(/«/g) || []).length > (s.match(/»/g) || []).length)
+                       || ((s.match(/“/g) || []).length > (s.match(/”/g) || []).length);
+    for (const p of partes) {
+      if (celdas.length && abierta(celdas[celdas.length - 1])) celdas[celdas.length - 1] += '|' + p;
+      else celdas.push(p);
+    }
+    if (n && celdas.length > n) {            // sobran celdas: se juntan en la penúltima columna
+      const k = Math.max(0, n - 2), extra = celdas.length - n;
+      celdas.splice(k, extra + 1, celdas.slice(k, k + extra + 1).join('|'));
+    }
+    while (n && celdas.length < n) celdas.push('');
+    return celdas.map(s => s.trim());
+  };
+  let mdSinTablas = md.replace(/\|(.+)\|[ \t]*\n\|[-\s|:]+\|[ \t]*\n((?:\|.*(?:\n|$))*)/g, (match, header, rows) => {
     // Escapar cada celda individualmente para prevenir XSS
-    const heads = header.split('|').filter(s=>s.trim())
-      .map(s=>`<th style="padding:5px 10px;text-align:left;font-size:.78rem;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border)">${escHtml(s.trim())}</th>`)
+    const cab = _celdasFila(header, 0);
+    const heads = cab
+      .map(s=>`<th style="padding:5px 10px;text-align:left;font-size:.78rem;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border)">${escHtml(s)}</th>`)
       .join('');
-    const rowsHtml = rows.trim().split('\n').map(row=>{
-      const cells = row.split('|').filter(s=>s.trim())
-        .map(s=>`<td style="padding:5px 10px;font-size:.8rem;border-bottom:1px solid rgba(42,47,69,.4)">${escHtml(s.trim())}</td>`)
+    const rowsHtml = rows.trim().split('\n').filter(r => r.trim()).map(row=>{
+      const cells = _celdasFila(row, cab.length)
+        .map(s=>`<td style="padding:5px 10px;font-size:.8rem;border-bottom:1px solid rgba(42,47,69,.4)">${escHtml(s)}</td>`)
         .join('');
       return `<tr>${cells}</tr>`;
     }).join('');
