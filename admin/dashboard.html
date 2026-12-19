@@ -2934,6 +2934,8 @@ function _pintarSaldoIA(d) {
       ${kpi('Estado de la IA', est[0], est[2] + (d.ultima_llamada_ok ? `<br>Último uso correcto: ${_fmtFechaHora(d.ultima_llamada_ok)}` : ''), est[1])}
       ${restante}
       ${kpi('Gasto este mes', _fmtUSD(d.gasto_mes_usd) + usdClp(d.gasto_mes_usd), `${(d.llamadas_mes || 0).toLocaleString('es-CL')} usos de la IA`)}
+      ${kpi('Costo por participante', d.costo_por_activo_mes_usd != null ? _fmtUSD(d.costo_por_activo_mes_usd) + usdClp(d.costo_por_activo_mes_usd) : '—',
+            d.activos_mes ? `Promedio del mes entre ${d.activos_mes.toLocaleString('es-CL')} participantes que usaron la plataforma (${(d.registrados || 0).toLocaleString('es-CL')} registrados)` : 'Aún no hay participantes activos este mes')}
       ${kpi('Te alcanza para', duracion, d.promedio_diario_usd > 0 ? `Al ritmo de ${_fmtUSD(d.promedio_diario_usd)} diarios (últimos 14 días)` : 'Aún no hay consumo para calcularlo')}
     </div>
     ${d.estado !== 'ok' && d.ultimo_error ? `<div style="font-size:12px;color:var(--muted);margin:4px 0 10px;">Detalle técnico (${_fmtFechaHora(d.ultimo_error_en)}): ${escHtml(d.ultimo_error)}</div>` : ''}
