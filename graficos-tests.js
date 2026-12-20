@@ -189,17 +189,29 @@ window.ATDC_GRAF = (function () {
       ${patron ? fila('Patrón clásico (corrector)', `<b>${esc(patron)}</b>`) : ''}
       ${disc.mascara_laboral ? fila('Adaptación al trabajo (ATDC)', esc(disc.mascara_laboral)) : ''}
       ${disc.cuestionario === 'anterior' ? fila('Cuestionario', `<span style="color:${C.ambar}">Versión anterior de ATDC, no la del corrector. Se recalculó con el método del corrector${disc.resultado_anterior ? ` (antes figuraba «${esc(disc.resultado_anterior)}»)` : ''}. Conviene repetir el test.</span>`) : ''}</div>`;
+    const nivelSeg = g => (g >= 5 ? 'alto' : g === 4 ? 'medio' : 'bajo');
+    const colNivel = g => (g >= 5 ? C.ok : g === 4 ? C.sub : C.ambar);
+    const sub = t => `<div style="font-weight:400;font-size:10.5px;color:${C.sub};white-space:normal;">${t}</div>`;
     const filas = DIM.map(([k, n, col]) => `<tr>
       <td style="${td(C)}"><b style="color:${col}">${k}</b> ${n}</td>
       <td style="${td(C, 'center')}"><b>${d.mas[k]}</b></td>
       <td style="${td(C, 'center')}"><b>${d.menos[k]}</b></td>
       <td style="${td(C, 'center')}"><b>${d.comp[k] > 0 ? '+' : ''}${d.comp[k]}</b></td>
-      <td style="${td(C, 'center')}"><b>${d.seg[k]}</b> de 7</td>
+      <td style="${td(C, 'center')}"><b>${d.seg[k]}</b> de 7<div style="font-size:11px;color:${colNivel(d.seg[k])};">${nivelSeg(d.seg[k])}</div></td>
       <td style="${td(C, 'center')}">${pos[k]}</td></tr>`).join('');
     return `${ficha}
-      <div style="overflow-x:auto;margin-top:8px;"><table style="${tabla(C)}">
-      <thead><tr><th style="${th(C)}">Dimensión</th><th style="${th(C, 'center')}">MÁS (de 28)</th><th style="${th(C, 'center')}">MENOS (de 28)</th>
-        <th style="${th(C, 'center')}">Integrado</th><th style="${th(C, 'center')}">Segmento</th><th style="${th(C, 'center')}">Posición</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+      <div style="font-size:12px;color:${C.txt};line-height:1.5;margin:10px 0 4px;">
+        <b>Cómo leer esta tabla:</b> en cada uno de los 28 grupos elegiste la palabra que más te describe y la que menos.
+        Aquí se cuenta cuántas veces cayó cada estilo. El <b>balance</b> resta ambas: si es positivo, ese estilo está presente en ti;
+        si es negativo, lo está poco. El <b>nivel</b> lo ubica en una escala de 1 a 7 (1 a 3 bajo, 4 medio, 5 a 7 alto)
+        y el <b>orden</b> muestra cuál es tu estilo más fuerte (1°).</div>
+      <div style="overflow-x:auto;"><table style="${tabla(C)}">
+      <thead><tr><th style="${th(C)}">Estilo${sub('(dimensión)')}</th>
+        <th style="${th(C, 'center')}">Me describe${sub('veces de 28 (MÁS)')}</th>
+        <th style="${th(C, 'center')}">No me describe${sub('veces de 28 (MENOS)')}</th>
+        <th style="${th(C, 'center')}">Balance${sub('(integrado)')}</th>
+        <th style="${th(C, 'center')}">Nivel${sub('1 a 7 (segmento)')}</th>
+        <th style="${th(C, 'center')}">Orden${sub('del más fuerte')}</th></tr></thead><tbody>${filas}</tbody></table></div>`;
   }
   /** Conductas del patrón, tal como las entrega el corrector (TablasDISC / Informe DISC) */
   function discConductas(disc, opts) {
