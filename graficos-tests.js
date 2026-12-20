@@ -392,6 +392,7 @@ window.ATDC_GRAF = (function () {
     }
     if (kv) {
       html += h1('kostick', 'Kostick (PAPI-I) — 20 factores')
+        + (kostick && kostick.cuestionario === 'anterior' ? `<div style="display:flex;gap:7px;align-items:flex-start;background:${C.aviso};border:1px solid ${C.avisoBorde};border-radius:8px;padding:7px 10px;font-size:12px;color:${C.txt};margin-bottom:8px;">${ico('alerta', C.ambar)}<div><b>Cuestionario anterior:</b> este resultado se rindió con una versión de ATDC que no usaba las 90 frases del PAPI del corrector. Conviene repetir el test.</div></div>` : '')
         + h2('kostick', 'Rueda de factores por área') + kostickSvg(kostick, opts)
         + h2('lupa', 'Resumen') + kostickResumen(kostick, opts)
         + h2('tabla', 'Detalle factor por factor') + kostickTabla(kostick, opts)
