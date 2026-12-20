@@ -185,10 +185,8 @@ window.ATDC_GRAF = (function () {
     const C = colores(opts.impreso), pos = _posiciones(d.comp);
     const fila = (et, val) => `<div style="display:flex;gap:8px;padding:3px 0;"><span style="min-width:180px;color:${C.sub};">${et}</span><span style="flex:1;">${val}</span></div>`;
     const patron = disc.patron && disc.patron !== 'Por evaluar' && disc.patron !== 'Sin evaluar' ? String(disc.patron).split(' — ')[0] : '';
-    const codSeg = DIM.map(([k]) => d.seg[k]).join('-');
     const ficha = `<div style="font-size:12.5px;color:${C.txt};border:1px solid ${C.borde};border-radius:10px;padding:8px 12px;background:${C.tarjeta};break-inside:avoid;">
       ${patron ? fila('Patrón clásico (corrector)', `<b>${esc(patron)}</b>`) : ''}
-      ${fila('Número de segmento (D-I-S-C)', `<b>${codSeg}</b>`)}
       ${disc.mascara_laboral ? fila('Adaptación al trabajo (ATDC)', esc(disc.mascara_laboral)) : ''}
       ${disc.cuestionario === 'anterior' ? fila('Cuestionario', `<span style="color:${C.ambar}">Versión anterior de ATDC, no la del corrector. Se recalculó con el método del corrector${disc.resultado_anterior ? ` (antes figuraba «${esc(disc.resultado_anterior)}»)` : ''}. Conviene repetir el test.</span>`) : ''}</div>`;
     const filas = DIM.map(([k, n, col]) => `<tr>
