@@ -5100,7 +5100,7 @@ function renderInformeCompleto(informe) {
   topBadge = avisoCorte + topBadge;
 
   // REQ-GRAFICOS-TESTS: los gráficos técnicos van en la sección psicométrica (o en el perfil)
-  const _grafInf = (plan !== 'Esencial') ? _htmlGraficos('ambos') : '';
+  const _grafInf = (plan !== 'Esencial') ? _htmlGraficos('ambos', false, 'informe') : '';
   const _idxGraf = _grafInf ? window.ATDC_GRAF_SECCION(secciones) : -1;
   const _grafDe = i => (i === _idxGraf ? `<div class="inf-graficos" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);">${_grafInf}</div>` : '');
 
@@ -8808,9 +8808,9 @@ function _kostickMarcados(k, n) {
 }
 
 /* REQ-GRAFICOS-TESTS: gráficos técnicos (DISC I/II/III y rueda Kostick) — ver /graficos-tests.js */
-function _htmlGraficos(tipo, impreso) {
+function _htmlGraficos(tipo, impreso, modo) {
   if (!window.ATDC_GRAF) return '';
-  const o = { impreso: !!impreso, nombres: KOSTICK_ESCALAS, rango: KOSTICK_RANGO };
+  const o = { impreso: !!impreso, rango: KOSTICK_RANGO, modo: modo || 'participante' };
   const P = PARTICIPANTE;
   if (tipo === 'disc') return ATDC_GRAF.bloque(P.disc, null, o);
   if (tipo === 'kostick') return _kostickCompleto(P.kostick) ? ATDC_GRAF.bloque(null, P.kostick, o) : '';

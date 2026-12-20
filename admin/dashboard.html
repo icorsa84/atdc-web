@@ -2435,12 +2435,12 @@ function _renderDetalle(p) {
     <div class="sec">
       <div class="sec-title">DISC — ${disc.codigo || '—'} ${disc.patron ? '· ' + disc.patron : ''}</div>
       ${Object.keys(dims).length ? Object.entries(dims).map(([k,v]) => _barraInterp(`${k} — ${escHtml(v.label)}`, v.seg, 28, _interpDisc(v.seg))).join('') : '<div style="color:var(--muted);font-size:12.5px;">Sin evaluar.</div>'}
-      ${window.ATDC_GRAF && window.ATDC_GRAF.discSvg(disc) ? `<details open style="margin-top:8px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">Gráficos técnicos DISC (I, II y III)</summary><div style="margin-top:8px;">${window.ATDC_GRAF.discSvg(disc)}</div></details>` : ''}
+      ${window.ATDC_GRAF && window.ATDC_GRAF.discSvg(disc) ? `<details open style="margin-top:8px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">Gráficos técnicos DISC (I, II y III)</summary><div style="margin-top:8px;">${window.ATDC_GRAF.discSvg(disc, { sinTitulo: true })}</div></details>` : ''}
     </div>
 
     <div class="sec">
       <div class="sec-title">Kostick — 20 factores (clave del corrector)</div>
-      ${window.ATDC_GRAF && window.ATDC_GRAF.kostickSvg(kostick) ? `<details open style="margin-bottom:10px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">Rueda Kostick (PAPI-I)</summary><div style="margin-top:8px;">${window.ATDC_GRAF.kostickSvg(kostick, { nombres: Object.fromEntries(Object.entries(kostick.escalas || {}).map(([l, v]) => [l, v.nombre || ''])) })}</div></details>` : ''}
+      ${window.ATDC_GRAF && window.ATDC_GRAF.kostickSvg(kostick) ? `<details open style="margin-bottom:10px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">Rueda Kostick (PAPI-I)</summary><div style="margin-top:8px;">${window.ATDC_GRAF.kostickSvg(kostick, { grupos: true })}<div style="margin-top:8px;">${window.ATDC_GRAF.kostickResumen(kostick)}</div></div></details>` : ''}
       ${_kostickAdminHtml(kostick, clusters)}
     </div>
 

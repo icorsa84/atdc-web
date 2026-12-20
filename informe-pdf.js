@@ -89,7 +89,7 @@ window.ATDC_PDF = (function () {
   const secciones = inf.secciones || [];
   // REQ-GRAFICOS-TESTS: gráficos técnicos DISC (I, II y III) y rueda Kostick en la sección psicométrica
   const graf = (plan !== 'Esencial' && window.ATDC_GRAF)
-    ? window.ATDC_GRAF.bloque(P.disc, P.kostick, { impreso: true, nombres: P.kostick_nombres || {}, rango: P.kostick_rango || {} }) : '';
+    ? window.ATDC_GRAF.bloque(P.disc, P.kostick, { impreso: true, rango: P.kostick_rango || undefined, modo: 'informe' }) : '';
   const idxGraf = graf ? window.ATDC_GRAF_SECCION(secciones) : -1;
   const secs = secciones.map((sec, i) => `
     <section id="s${i}"><h2>${plan === 'Premium' ? `<span class="n">${String(i + 1).padStart(2, '0')}</span>` : ''}${escHtml(sec.titulo || '')}</h2><div>${md(sec.contenido || '')}</div>${i === idxGraf ? `<div class="graficos">${graf}</div>` : ''}</section>`).join('');
