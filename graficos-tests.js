@@ -186,8 +186,8 @@ window.ATDC_GRAF = (function () {
     const fila = (et, val) => `<div style="display:flex;gap:8px;padding:3px 0;"><span style="min-width:180px;color:${C.sub};">${et}</span><span style="flex:1;">${val}</span></div>`;
     const patron = disc.patron && disc.patron !== 'Por evaluar' && disc.patron !== 'Sin evaluar' ? String(disc.patron).split(' — ')[0] : '';
     const ficha = `<div style="font-size:12.5px;color:${C.txt};border:1px solid ${C.borde};border-radius:10px;padding:8px 12px;background:${C.tarjeta};break-inside:avoid;">
-      ${patron ? fila('Patrón clásico (corrector)', `<b>${esc(patron)}</b>`) : ''}
-      ${disc.mascara_laboral ? fila('Adaptación al trabajo (ATDC)', esc(disc.mascara_laboral)) : ''}
+      ${patron ? fila('Patrón clásico', `<b>${esc(patron)}</b>`) : ''}
+      ${disc.mascara_laboral ? fila('Adaptación al trabajo', esc(disc.mascara_laboral)) : ''}
       ${disc.cuestionario === 'anterior' ? fila('Cuestionario', `<span style="color:${C.ambar}">Versión anterior de ATDC, no la del corrector. Se recalculó con el método del corrector${disc.resultado_anterior ? ` (antes figuraba «${esc(disc.resultado_anterior)}»)` : ''}. Conviene repetir el test.</span>`) : ''}</div>`;
     const nivelSeg = g => (g >= 5 ? 'alto' : g === 4 ? 'medio' : 'bajo');
     const colNivel = g => (g >= 5 ? C.ok : g === 4 ? C.sub : C.ambar);
