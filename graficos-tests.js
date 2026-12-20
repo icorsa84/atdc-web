@@ -190,7 +190,6 @@ window.ATDC_GRAF = (function () {
       ${patron ? fila('Patrón clásico (corrector)', `<b>${esc(patron)}</b>`) : ''}
       ${fila('Número de segmento (D-I-S-C)', `<b>${codSeg}</b>`)}
       ${disc.mascara_laboral ? fila('Adaptación al trabajo (ATDC)', esc(disc.mascara_laboral)) : ''}
-      ${fila('Control de respuestas', `MÁS suma ${Object.values(d.mas).reduce((a, b) => a + b, 0)} y MENOS suma ${Object.values(d.menos).reduce((a, b) => a + b, 0)} (deben sumar 28 cada uno)`)}
       ${disc.cuestionario === 'anterior' ? fila('Cuestionario', `<span style="color:${C.ambar}">Versión anterior de ATDC, no la del corrector. Se recalculó con el método del corrector${disc.resultado_anterior ? ` (antes figuraba «${esc(disc.resultado_anterior)}»)` : ''}. Conviene repetir el test.</span>`) : ''}</div>`;
     const filas = DIM.map(([k, n, col]) => `<tr>
       <td style="${td(C)}"><b style="color:${col}">${k}</b> ${n}</td>
@@ -378,7 +377,7 @@ window.ATDC_GRAF = (function () {
       html += h1('disc', 'DISC — Perfil conductual')
         + h2('ficha', 'Ficha del resultado') + discTabla(disc, opts)
         + h2('disc', 'Gráficos I, II y III') + dA
-        + (disc && (disc.conductas || disc.patron_especial) ? h2('info', 'Conductas asociadas al patrón (corrector)') + discConductas(disc, opts) : '')
+        + (disc && (disc.conductas || disc.patron_especial) ? h2('info', 'Conductas asociadas al patrón') + discConductas(disc, opts) : '')
         + discNota(opts);
     }
     if (kv) {
