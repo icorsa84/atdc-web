@@ -201,6 +201,8 @@ window.ATDC_PDF = (function () {
     fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
     document.body.appendChild(fr);
     fr.onload = () => {
+      // REQ-ICONOS-02: en el PDF tampoco van emojis (también los que escribió la IA)
+      try { if (window.ATDC_ICONOS) window.ATDC_ICONOS.procesar(fr.contentDocument.body, fr.contentDocument); } catch (e) { /* sigue sin íconos */ }
       try { fr.contentWindow.focus(); fr.contentWindow.print(); }
       catch (e) { if (alFallar) alFallar(e); }
       setTimeout(() => fr.remove(), 60000);

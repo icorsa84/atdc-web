@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<script src="/iconos-ui.js"></script>
 <script>
   /* QA7: la app vive en outplacement.atdc.app; si se abre la copia de atdc.app se redirige
      allí (misma sesión, mismo inicio con Google y una sola versión de la app). */
@@ -2434,14 +2435,13 @@ function _renderDetalle(p) {
 
     <div class="sec">
       <div class="sec-title">DISC — ${disc.codigo || '—'} ${disc.patron ? '· ' + disc.patron : ''}</div>
-      ${Object.keys(dims).length ? Object.entries(dims).map(([k,v]) => _barraInterp(`${k} — ${escHtml(v.label)}`, v.seg, 28, _interpDisc(v.seg))).join('') : '<div style="color:var(--muted);font-size:12.5px;">Sin evaluar.</div>'}
-      ${window.ATDC_GRAF && window.ATDC_GRAF.discSvg(disc) ? `<details open style="margin-top:8px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">Gráficos técnicos DISC (I, II y III)</summary><div style="margin-top:8px;">${window.ATDC_GRAF.discSvg(disc, { sinTitulo: true })}</div></details>` : ''}
+      ${window.ATDC_GRAF && window.ATDC_GRAF.discSvg(disc) ? window.ATDC_GRAF.bloque(disc, null, {})
+        : Object.keys(dims).length ? Object.entries(dims).map(([k,v]) => _barraInterp(`${k} — ${escHtml(v.label)}`, v.seg, 28, _interpDisc(v.seg))).join('') : '<div style="color:var(--muted);font-size:12.5px;">Sin evaluar.</div>'}
     </div>
 
     <div class="sec">
-      <div class="sec-title">Kostick — 20 factores (clave del corrector)</div>
-      ${window.ATDC_GRAF && window.ATDC_GRAF.kostickSvg(kostick) ? `<details open style="margin-bottom:10px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">Rueda Kostick (PAPI-I)</summary><div style="margin-top:8px;">${window.ATDC_GRAF.kostickSvg(kostick, { grupos: true })}<div style="margin-top:8px;">${window.ATDC_GRAF.kostickResumen(kostick)}</div></div></details>` : ''}
-      ${_kostickAdminHtml(kostick, clusters)}
+      <div class="sec-title">Kostick (PAPI-I) — clave del corrector</div>
+      ${window.ATDC_GRAF && window.ATDC_GRAF.kostickSvg(kostick) ? window.ATDC_GRAF.bloque(null, kostick, {}) : _kostickAdminHtml(kostick, clusters)}
     </div>
 
     ${p.plan === 'Premium' ? `

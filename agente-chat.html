@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<script src="/iconos-ui.js"></script>
 <script>
   /* QA7: la app vive en outplacement.atdc.app; si se abre la copia de atdc.app se redirige
      allí (misma sesión, mismo inicio con Google y una sola versión de la app). */
@@ -1832,7 +1833,7 @@
     <div class="s-sec" id="secKostick">
       <div class="s-lbl">Kostick — 20 factores (0 a 9)</div>
       <div id="kostickPanel"><div class="kg-vacio">Sin evaluar.</div></div>
-      <button id="btnGraficos" onclick="_abrirGraficos()" style="display:none;margin-top:8px;width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--text);font-weight:700;font-size:.76rem;cursor:pointer;" title="Gráficos técnicos del DISC (I, II y III) y la rueda de los 20 factores Kostick">📈 Ver mis gráficos DISC y Kostick</button>
+      <button id="btnGraficos" onclick="_abrirGraficos()" style="display:none;margin-top:8px;width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--text);font-weight:700;font-size:.76rem;cursor:pointer;" title="Gráficos técnicos del DISC (I, II y III) y la rueda de los 20 factores Kostick"><span id="btnGraficosIco"></span> Ver mis gráficos DISC y Kostick</button>
     </div>
 
     <!-- REQ-SIMULACION-01: próxima entrevista laboral (Profesional y Premium) -->
@@ -5893,7 +5894,7 @@ function exportarInforme() {
   txt += `Documento confidencial — uso exclusivo del participante\n`;
 
   // Descargar
-  const blob = new Blob([txt], {type:'text/plain;charset=utf-8'});
+  const blob = new Blob([window.ATDC_ICONOS ? ATDC_ICONOS.limpiar(txt) : txt], {type:'text/plain;charset=utf-8'});
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
   a.href = url; a.download = `Informe_ATDC_${P.nombre.replace(/ /g,'_')}_${inf.plan}.txt`;
@@ -8826,15 +8827,16 @@ function _msgGraficos(tipo) {
 function _abrirGraficos() {
   const h = _htmlGraficos('ambos');
   if (!h) { atdcAvisar('Todavía no hay resultados: primero haz el test DISC y el test Kostick.'); return; }
-  const ov = _modalPassword('_grafModal', '📈 Mis gráficos DISC y Kostick', `<div style="max-height:74vh;overflow:auto;">${h}</div>`);
+  const ov = _modalPassword('_grafModal', `${icono('chart-bar', 18)} Mis resultados DISC y Kostick`, `<div style="max-height:74vh;overflow:auto;">${h}</div>`);
   // los tres gráficos DISC van lado a lado: la ventana se ensancha (en el teléfono ocupa el ancho disponible)
   const caja = (ov || document.getElementById('_grafModal'))?.firstElementChild;
-  if (caja) { caja.style.maxWidth = '820px'; caja.style.padding = '22px 20px'; }
+  if (caja) { caja.style.maxWidth = '920px'; caja.style.padding = '22px 20px'; }
 }
 function _pintarBotonGraficos() {
   const b = document.getElementById('btnGraficos'); if (!b) return;
   const P = PARTICIPANTE, discOk = !!(P.disc && P.disc.natural && Object.values(P.disc.natural).some(v => v > 0));
   b.style.display = (discOk || _kostickCompleto(P.kostick)) ? 'block' : 'none';
+  const bi = document.getElementById('btnGraficosIco'); if (bi && !bi.innerHTML) bi.innerHTML = icono('chart-bar', 14);
 }
 
 function _kostickGruposHtml(k) {
