@@ -2434,7 +2434,7 @@ function _renderDetalle(p) {
     ${_htmlRegistroAdmin(p)}
 
     <div class="sec">
-      <div class="sec-title">DISC — ${disc.codigo || '—'} ${disc.patron ? '· ' + disc.patron : ''}</div>
+      <div class="sec-title">DISC — ${disc.patron ? escHtml(disc.patron) : '—'}${disc.segmentos ? ' · segmentos ' + escHtml(disc.codigo) : ''}${disc.cuestionario === 'anterior' ? ' · cuestionario anterior' : ''}</div>
       ${window.ATDC_GRAF && window.ATDC_GRAF.discSvg(disc) ? window.ATDC_GRAF.bloque(disc, null, {})
         : Object.keys(dims).length ? Object.entries(dims).map(([k,v]) => _barraInterp(`${k} — ${escHtml(v.label)}`, v.seg, 28, _interpDisc(v.seg))).join('') : '<div style="color:var(--muted);font-size:12.5px;">Sin evaluar.</div>'}
     </div>

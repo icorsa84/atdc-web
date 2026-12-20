@@ -5911,7 +5911,7 @@ function initQuickTopics() {
   // Fix QA5-CHAT-02: sin escHtml() — estas strings van a callbacks JS, no a HTML.
   // escHtml() en P.entrevista corrompe el texto si contiene & (ej. "H&M Chile")
   const preguntas = {
-    disc:       `¿Qué significa mi perfil ${P.disc.codigo} en DISC y cómo lo uso en entrevistas?`,
+    disc:       `¿Qué significa mi patrón DISC ${P.disc.patron || P.disc.codigo} y cómo lo uso en entrevistas?`,
     kostick:    `¿Cómo están mis resultados Kostick y cuál es mi área de desarrollo?`,
     ats:        `¿Qué palabras clave le faltan a mi CV para llegar a 85 en ATS?`,
     entrevista: `¿Cómo me preparo para la entrevista con ${P.entrevista}?`,
@@ -7953,7 +7953,7 @@ async function init() {
     }
     // --- DISC ---
     const discLbl = document.getElementById('sidePanelDiscLbl');
-    if (discLbl) discLbl.textContent = `DISC — ${P.disc.codigo}`;
+    if (discLbl) discLbl.textContent = `DISC — ${P.disc.patron || P.disc.codigo}`;
     // Parsear código DISC (ej. D6-I4-S5-C6)
     const discMatch = (P.disc.natural && typeof P.disc.natural.D === 'number')
       ? [null, P.disc.natural.D, P.disc.natural.I, P.disc.natural.S, P.disc.natural.C]   // REQ-DISC-01
@@ -8052,35 +8052,38 @@ async function init() {
 /* ================================================================
    MÓDULO DISC — 28 GRUPOS FORZADO-CHOICE MOST / LEAST
    ================================================================ */
+/* REQ-DISC-CORRECTOR (2026-12-19): los 28 grupos de adjetivos del corrector DISC del consultor,
+   tal cual y en su orden (Corrector DISC-Kostick ICS). La corrección la hace el servidor con la clave
+   del corrector; «dim» solo sirve para mostrar el avance en pantalla. */
 const DISC_GRUPOS = [
-  {id:1, opciones:[{txt:'Decisivo y directo',dim:'D'},{txt:'Entusiasta y sociable',dim:'I'},{txt:'Paciente y leal',dim:'S'},{txt:'Preciso y analítico',dim:'C'}]},
-  {id:2, opciones:[{txt:'Competitivo y orientado a resultados',dim:'D'},{txt:'Persuasivo y optimista',dim:'I'},{txt:'Estable y confiable',dim:'S'},{txt:'Perfeccionista y cuidadoso',dim:'C'}]},
-  {id:3, opciones:[{txt:'Dominante en situaciones de presión',dim:'D'},{txt:'Inspirador y motivador',dim:'I'},{txt:'Colaborador y de apoyo',dim:'S'},{txt:'Exacto y sistemático',dim:'C'}]},
-  {id:4, opciones:[{txt:'Resuelto y valiente',dim:'D'},{txt:'Comunicativo y expresivo',dim:'I'},{txt:'Armónico y conciliador',dim:'S'},{txt:'Lógico y objetivo',dim:'C'}]},
-  {id:5, opciones:[{txt:'Arriesgado y pionero',dim:'D'},{txt:'Amigable y abierto',dim:'I'},{txt:'Sereno y tolerante',dim:'S'},{txt:'Detallista y riguroso',dim:'C'}]},
-  {id:6, opciones:[{txt:'Exigente consigo y con los demás',dim:'D'},{txt:'Espontáneo y dinámico',dim:'I'},{txt:'Fiel a compromisos',dim:'S'},{txt:'Metódico y ordenado',dim:'C'}]},
-  {id:7, opciones:[{txt:'Autónomo y emprendedor',dim:'D'},{txt:'Entusiasta ante nuevas ideas',dim:'I'},{txt:'Considerado con los demás',dim:'S'},{txt:'Disciplinado en procedimientos',dim:'C'}]},
-  {id:8, opciones:[{txt:'Orientado a metas concretas',dim:'D'},{txt:'Empático con las personas',dim:'I'},{txt:'Consecuente y constante',dim:'S'},{txt:'Analítico ante problemas',dim:'C'}]},
-  {id:9, opciones:[{txt:'Directo y sin rodeos',dim:'D'},{txt:'Expresivo y con humor',dim:'I'},{txt:'Tranquilo bajo presión',dim:'S'},{txt:'Cuidadoso ante cambios',dim:'C'}]},
-  {id:10, opciones:[{txt:'Decidido y confiado',dim:'D'},{txt:'Creativo y entusiasta',dim:'I'},{txt:'Paciente con los procesos',dim:'S'},{txt:'Estructurado en su trabajo',dim:'C'}]},
-  {id:11, opciones:[{txt:'Iniciador de acciones',dim:'D'},{txt:'Buen relacionador de personas',dim:'I'},{txt:'Consistente y previsible',dim:'S'},{txt:'Cauteloso y prudente',dim:'C'}]},
-  {id:12, opciones:[{txt:'Práctico y orientado a soluciones',dim:'D'},{txt:'Motivador de equipos',dim:'I'},{txt:'Tranquilo y equilibrado',dim:'S'},{txt:'Técnico y especialista',dim:'C'}]},
-  {id:13, opciones:[{txt:'Audaz ante los desafíos',dim:'D'},{txt:'Popular y bien relacionado',dim:'I'},{txt:'Leal a su equipo y jefes',dim:'S'},{txt:'Correcto y cumplidor',dim:'C'}]},
-  {id:14, opciones:[{txt:'Rápido en tomar decisiones',dim:'D'},{txt:'Abierto y accesible',dim:'I'},{txt:'Generoso en ayudar',dim:'S'},{txt:'Estándar en calidad',dim:'C'}]},
-  {id:15, opciones:[{txt:'Firme en sus posiciones',dim:'D'},{txt:'Carismático y visible',dim:'I'},{txt:'Moderado en sus reacciones',dim:'S'},{txt:'Consistente con normas',dim:'C'}]},
-  {id:16, opciones:[{txt:'Activo y enérgico',dim:'D'},{txt:'Sociable e inclusivo',dim:'I'},{txt:'Adaptable a ritmos del equipo',dim:'S'},{txt:'Preciso en comunicación',dim:'C'}]},
-  {id:17, opciones:[{txt:'Seguro de sí mismo',dim:'D'},{txt:'Positivo y alentador',dim:'I'},{txt:'Buen escucha',dim:'S'},{txt:'Imparcial y equilibrado',dim:'C'}]},
-  {id:18, opciones:[{txt:'Influyente en decisiones',dim:'D'},{txt:'Divertido y entretenido',dim:'I'},{txt:'Predecible y estable',dim:'S'},{txt:'Detallista en los proyectos',dim:'C'}]},
-  {id:19, opciones:[{txt:'Independiente y autosuficiente',dim:'D'},{txt:'Verbalmente ágil',dim:'I'},{txt:'De trato fácil y agradable',dim:'S'},{txt:'Técnico y bien preparado',dim:'C'}]},
-  {id:20, opciones:[{txt:'Proactivo ante retos',dim:'D'},{txt:'Entusiasta ante el trabajo',dim:'I'},{txt:'Comprometido a largo plazo',dim:'S'},{txt:'Verifica antes de actuar',dim:'C'}]},
-  {id:21, opciones:[{txt:'Competitivo en su desempeño',dim:'D'},{txt:'Alegre y optimista',dim:'I'},{txt:'Solidario con colegas',dim:'S'},{txt:'Minucioso en controles',dim:'C'}]},
-  {id:22, opciones:[{txt:'Asertivo y contundente',dim:'D'},{txt:'Entusiasta con la gente',dim:'I'},{txt:'Metódico y constante',dim:'S'},{txt:'Reservado y analítico',dim:'C'}]},
-  {id:23, opciones:[{txt:'Eficaz bajo presión',dim:'D'},{txt:'Participativo en equipo',dim:'I'},{txt:'Estable emocionalmente',dim:'S'},{txt:'Riguroso con la calidad',dim:'C'}]},
-  {id:24, opciones:[{txt:'Ambicioso en sus metas',dim:'D'},{txt:'Expansivo y abierto',dim:'I'},{txt:'De trato cordial y cálido',dim:'S'},{txt:'Formal en sus procesos',dim:'C'}]},
-  {id:25, opciones:[{txt:'Orienta al equipo hacia resultados',dim:'D'},{txt:'Genera buen clima social',dim:'I'},{txt:'Mantiene la cohesión del grupo',dim:'S'},{txt:'Asegura cumplimiento de normas',dim:'C'}]},
-  {id:26, opciones:[{txt:'Enfrenta problemas con decisión',dim:'D'},{txt:'Involucra a las personas',dim:'I'},{txt:'Evita conflictos innecesarios',dim:'S'},{txt:'Evalúa pros y contras',dim:'C'}]},
-  {id:27, opciones:[{txt:'Actúa con rapidez',dim:'D'},{txt:'Convence con facilidad',dim:'I'},{txt:'Escucha antes de responder',dim:'S'},{txt:'Documenta y verifica',dim:'C'}]},
-  {id:28, opciones:[{txt:'Toma la iniciativa siempre',dim:'D'},{txt:'Irradia positivismo',dim:'I'},{txt:'Mantiene la calma en crisis',dim:'S'},{txt:'Sigue protocolos establecidos',dim:'C'}]}
+  {id:1, opciones:[{txt:'Entusiasta',dim:'I'},{txt:'Rápido/a',dim:'D'},{txt:'Lógico/a',dim:'C'},{txt:'Apacible',dim:'S'}]},
+  {id:2, opciones:[{txt:'Cauteloso/a',dim:'C'},{txt:'Decidido/a',dim:'D'},{txt:'Receptivo/a',dim:'I'},{txt:'Bondadoso/a',dim:'S'}]},
+  {id:3, opciones:[{txt:'Amigable',dim:'I'},{txt:'Preciso/a',dim:'C'},{txt:'Franco/a',dim:'D'},{txt:'Tranquilo/a',dim:'S'}]},
+  {id:4, opciones:[{txt:'Elocuente',dim:'I'},{txt:'Controlado/a',dim:'C'},{txt:'Tolerante',dim:'S'},{txt:'Decisivo',dim:'D'}]},
+  {id:5, opciones:[{txt:'Atrevido/a',dim:'D'},{txt:'Concienzudo/a',dim:'C'},{txt:'Comunicativo/a',dim:'I'},{txt:'Moderado/a',dim:'S'}]},
+  {id:6, opciones:[{txt:'Ameno/a',dim:'S'},{txt:'Ingenioso/a',dim:'I'},{txt:'Investigador',dim:'C'},{txt:'Acepta riesgos',dim:'D'}]},
+  {id:7, opciones:[{txt:'Expresivo/a',dim:'I'},{txt:'Cuidadoso/a',dim:'C'},{txt:'Dominante',dim:'D'},{txt:'Sensible',dim:'S'}]},
+  {id:8, opciones:[{txt:'Extrovertido/a',dim:'I'},{txt:'Precavido/a',dim:'C'},{txt:'Constante',dim:'S'},{txt:'Impaciente',dim:'D'}]},
+  {id:9, opciones:[{txt:'Discreto/a',dim:'C'},{txt:'Complaciente',dim:'S'},{txt:'Encantador/a',dim:'I'},{txt:'Insistente',dim:'D'}]},
+  {id:10, opciones:[{txt:'Valeroso/a',dim:'D'},{txt:'Amina a los demás',dim:'I'},{txt:'Pacifico',dim:'S'},{txt:'Perfeccionista',dim:'C'}]},
+  {id:11, opciones:[{txt:'Reservado',dim:'C'},{txt:'Atento/a',dim:'S'},{txt:'Osado/a',dim:'D'},{txt:'Alegre',dim:'I'}]},
+  {id:12, opciones:[{txt:'Estimulante',dim:'I'},{txt:'Gentil',dim:'S'},{txt:'Perceptivo/a',dim:'C'},{txt:'Independiente',dim:'D'}]},
+  {id:13, opciones:[{txt:'Competitivo/a',dim:'D'},{txt:'Considerado/a',dim:'S'},{txt:'Alegre',dim:'I'},{txt:'Sagaz',dim:'C'}]},
+  {id:14, opciones:[{txt:'Meticuloso',dim:'C'},{txt:'Obediente',dim:'S'},{txt:'Ideas firmes',dim:'D'},{txt:'Alentador/a',dim:'I'}]},
+  {id:15, opciones:[{txt:'Popular',dim:'I'},{txt:'Reflexivo/a',dim:'C'},{txt:'Tenaz',dim:'D'},{txt:'Calmado/a',dim:'S'}]},
+  {id:16, opciones:[{txt:'Analítico/a',dim:'C'},{txt:'Audaz',dim:'D'},{txt:'Leal',dim:'S'},{txt:'Promotor/a',dim:'I'}]},
+  {id:17, opciones:[{txt:'Sociable',dim:'I'},{txt:'Paciente',dim:'S'},{txt:'Auto suficiente',dim:'D'},{txt:'Certero/a',dim:'C'}]},
+  {id:18, opciones:[{txt:'Adaptable',dim:'S'},{txt:'Resuelto/a',dim:'D'},{txt:'Prevenido/a',dim:'C'},{txt:'Vivaz',dim:'I'}]},
+  {id:19, opciones:[{txt:'Agresivo/a',dim:'D'},{txt:'Impetuoso/a',dim:'I'},{txt:'Amistoso/a',dim:'S'},{txt:'Descimiente',dim:'C'}]},
+  {id:20, opciones:[{txt:'De trato fácil',dim:'I'},{txt:'Compasivo/a',dim:'S'},{txt:'Cauto/a',dim:'C'},{txt:'Habla directo',dim:'D'}]},
+  {id:21, opciones:[{txt:'Evaluador/a',dim:'C'},{txt:'Generoso/a',dim:'S'},{txt:'Animado/a',dim:'I'},{txt:'Persistente',dim:'D'}]},
+  {id:22, opciones:[{txt:'Impulsivo/a',dim:'I'},{txt:'Cuida los detalles',dim:'C'},{txt:'Energético/a',dim:'D'},{txt:'Tranquilo/a',dim:'S'}]},
+  {id:23, opciones:[{txt:'Sociable',dim:'I'},{txt:'Sistemático/a',dim:'C'},{txt:'Vigoroso/a',dim:'D'},{txt:'Tolerante',dim:'S'}]},
+  {id:24, opciones:[{txt:'Cautivador/a',dim:'I'},{txt:'Contento/a',dim:'S'},{txt:'Exigente/a',dim:'D'},{txt:'Apegado a las normas',dim:'C'}]},
+  {id:25, opciones:[{txt:'Le agrada discutir',dim:'D'},{txt:'Metódico/a',dim:'C'},{txt:'Comedido/a',dim:'S'},{txt:'Desenvuelto/a',dim:'I'}]},
+  {id:26, opciones:[{txt:'Jovial',dim:'I'},{txt:'Preciso/a',dim:'C'},{txt:'Directo/a',dim:'D'},{txt:'Ecuánime',dim:'S'}]},
+  {id:27, opciones:[{txt:'Inquieto/a',dim:'D'},{txt:'Amable',dim:'S'},{txt:'Elocuente',dim:'I'},{txt:'Cuidadoso/a',dim:'C'}]},
+  {id:28, opciones:[{txt:'Prudente',dim:'C'},{txt:'Pionero',dim:'D'},{txt:'Espontaneo/a',dim:'I'},{txt:'Colaborador',dim:'S'}]}
 ];
 
 /* Estado DISC */
@@ -8269,7 +8272,7 @@ function discRenderGrupo() {
   const body = document.getElementById('discModalBody');
   body.innerHTML = `
     <div class="test-instruccion">
-      <strong>Instrucción:</strong> En cada grupo de cuatro afirmaciones, selecciona la que te describe
+      <strong>Instrucción:</strong> En cada grupo de cuatro palabras, selecciona la que te describe
       <strong style="color:#93C5FD">MÁS</strong> (azul) y la que te describe
       <strong style="color:#C4B5FD">MENOS</strong> (violeta).
     </div>
@@ -8350,90 +8353,42 @@ function discNavegar(dir) {
 }
 
 function discCalcularYFinalizar() {
-  // Cálculo de perfiles NATURAL (MOST), ADAPTADO (LEAST), NUCLEAR (diferencia)
+  // REQ-DISC-CORRECTOR: el servidor corrige con la clave del corrector del consultor
+  // (segmentos → patrón clásico → conductas). Aquí solo se cuentan las elecciones para
+  // mostrar algo de inmediato y se envían los 28 adjetivos elegidos.
   const contadores = { natural:{D:0,I:0,S:0,C:0}, adaptado:{D:0,I:0,S:0,C:0} };
-  DISC_GRUPOS.forEach((grupo, i) => {
+  const respuestas = DISC_GRUPOS.map((grupo, i) => {
     const resp = discEstado.respuestas[i];
     if (resp.most !== null) contadores.natural[grupo.opciones[resp.most].dim]++;
     if (resp.least !== null) contadores.adaptado[grupo.opciones[resp.least].dim]++;
+    return { mas: resp.most !== null ? grupo.opciones[resp.most].txt : '', menos: resp.least !== null ? grupo.opciones[resp.least].txt : '' };
   });
-  const nuclear = {
-    D: contadores.natural.D - contadores.adaptado.D,
-    I: contadores.natural.I - contadores.adaptado.I,
-    S: contadores.natural.S - contadores.adaptado.S,
-    C: contadores.natural.C - contadores.adaptado.C
-  };
-  // REQ-DISC-02: perfil integrado (MÁS − MENOS), igual que el servidor.
-  // Antes se usaba solo MÁS y los empates se resolvían por orden alfabético.
-  const dims = ['D','I','S','C'];
-  const codigo = dims.map(d => `${d}${contadores.natural[d]}`).join('-');
-  const ordenDisc = dims.slice().sort((a, b) =>
-    (nuclear[b] - nuclear[a]) || (contadores.natural[b] - contadores.natural[a]) ||
-    (contadores.adaptado[a] - contadores.adaptado[b]) || (dims.indexOf(a) - dims.indexOf(b)));
-  const max1 = ordenDisc[0];
-  const max2 = nuclear[ordenDisc[1]] > 0 ? ordenDisc[1] : '';
-  const PATRONES = {
-    'D':  'Dominante — Orientado a resultados y poder','I':'Influyente — Orientado a las personas y comunicación',
-    'S':  'Estable — Orientado al apoyo y consistencia','C':'Concienzudo — Orientado a la calidad y normas',
-    'DI': 'Inspirador — Lidera con energía y visión','DC':'Creativo — Exige calidad y resultados',
-    'DS': 'Investigador — Analiza y actúa con cautela','ID':'Promotor — Persuade y orienta a resultados',
-    'IS': 'Consejero — Conecta con y cuida a las personas','IC':'Evaluador — Comunica con precisión y criterio',
-    'SD': 'Especialista — Profundo, fiel y determinado','SI':'Agente — Servicial, motivador y empático',
-    'SC': 'Conformista — Leal, detallista y consistente','CD':'Realizador — Analítico, exigente y eficiente',
-    'CI': 'Objetivo — Preciso y persuasivo','CS':'Perfeccionista — Cauteloso, estable y cuidadoso'
-  };
-  const patron = PATRONES[`${max1}${max2}`] || PATRONES[max1];
+  const nuclear = {};
+  ['D','I','S','C'].forEach(d => { nuclear[d] = contadores.natural[d] - contadores.adaptado[d]; });
 
-  // Actualizar PARTICIPANTE
-  PARTICIPANTE.disc = {
-    codigo, patron,
-    natural: contadores.natural,
-    adaptado: contadores.adaptado,
-    nuclear
-  };
-
-  // Fix QA-PERSIST-01: antes el resultado DISC solo vivía en el navegador
-  // (PARTICIPANTE/localStorage) y nunca llegaba al backend, así que el
-  // Informe Final (Profesional/Premium) y el panel Admin seguían mostrando
-  // "Sin evaluar" aunque el participante ya hubiera completado el test.
-  // Se envía al backend en segundo plano; si falla, no bloquea la UX del
-  // test (el resultado sigue visible en el panel lateral) pero sí queda
-  // registrado en consola para diagnóstico.
-  // REQ-DISC-01: se envía el código de PERFIL ("DC"), que es el que acepta el
-  // servidor; antes se mandaba el de puntajes ("D11-I5-…"), el servidor
-  // respondía 400 y el resultado nunca se guardaba (sin que nadie lo viera).
   _testDetenerReloj('disc'); _testBorrarLocal('disc'); _testFin.disc = 0;
-  _guardarResultadoTest('disc', { codigo: `${max1}${max2}`, patron, natural: contadores.natural, adaptado: contadores.adaptado, nuclear });
-
-  // Actualizar panel lateral
-  discActualizarPanel();
   discEstado.completado = true;
-
-  // Mostrar resultado en el modal
-  const body = document.getElementById('discModalBody');
-  body.innerHTML = `
-    <div class="test-result">
-      <div class="test-result-icon">📊</div>
-      <h3>Tu perfil DISC: ${codigo}</h3>
-      <p>${patron}</p>
-      <div class="test-result-chips">
-        <span class="test-result-chip d">D: ${contadores.natural.D}</span>
-        <span class="test-result-chip i">I: ${contadores.natural.I}</span>
-        <span class="test-result-chip s">S: ${contadores.natural.S}</span>
-        <span class="test-result-chip c">C: ${contadores.natural.C}</span>
-      </div>
-      <div style="margin:10px 0;text-align:left;">${_htmlGraficos('disc')}</div>
-      <p style="font-size:.8rem">Perfil Natural (MOST) — los resultados ya están en tu panel lateral.</p>
-      <button class="test-btn primary" onclick="cerrarTestDisc();etapaAvanzar('disc_completado')" style="margin-top:4px">
-        Ver mi interpretación en el agente ✓
-      </button>
-    </div>`;
-
-  // Ocultar nav
   document.querySelector('#discOverlay .test-nav').style.display = 'none';
-  // Al terminar la barra marca 100% (antes quedaba en 96%)
   try { document.getElementById('discProgressFill').style.width = '100%'; document.getElementById('discProgressPct').textContent = '100%'; document.getElementById('discProgressLbl').textContent = 'Test completado'; } catch (e) {}
-  // Avanzar etapa del proceso
+  const body = document.getElementById('discModalBody');
+  body.innerHTML = `<div class="test-result"><h3>Corrigiendo tu test DISC…</h3><p>Estamos aplicando la clave del corrector.</p></div>`;
+
+  _guardarResultadoTest('disc', { respuestas, cuestionario: 'corrector-ics-28' }).then(res => {
+    const d = (res && res.disc) ? res.disc : { codigo: '—', patron: '', natural: contadores.natural, adaptado: contadores.adaptado, nuclear };
+    PARTICIPANTE.disc = d;
+    discActualizarPanel();
+    const seg = d.segmentos || {};
+    body.innerHTML = `
+      <div class="test-result">
+        <div class="test-result-icon">${icono('chart-bar', 30)}</div>
+        <h3>${d.patron ? 'Tu patrón DISC: ' + escHtml(d.patron) : 'Tu resultado DISC'}</h3>
+        ${d.segmentos ? `<p>Número de segmento (D-I-S-C): <b>${seg.D}-${seg.I}-${seg.S}-${seg.C}</b></p>` : '<p>No pudimos corregir tu test en el servidor; tu consultor lo revisará.</p>'}
+        <div style="margin:10px 0;text-align:left;">${_htmlGraficos('disc')}</div>
+        <button class="test-btn primary" onclick="cerrarTestDisc();etapaAvanzar('disc_completado')" style="margin-top:4px">
+          Ver mi interpretación en el agente
+        </button>
+      </div>`;
+  });
   etapaRegistrarHito('disc');
 }
 
@@ -8448,7 +8403,7 @@ async function _guardarResultadoTest(tipo, cuerpo, intento) {
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${_obtenerToken()}` },
       body: JSON.stringify(cuerpo)
     });
-    if (r.ok) return true;
+    if (r.ok) { const datos = await r.json().catch(() => ({})); return Object.assign({ ok: true }, datos); }
     const err = await r.json().catch(() => ({}));
     throw new Error(_textoErrorApi(err.detail) || `HTTP ${r.status}`);
   } catch (e) {
@@ -8463,7 +8418,7 @@ async function _guardarResultadoTest(tipo, cuerpo, intento) {
 
 function discActualizarPanel() {
   const d = PARTICIPANTE.disc;
-  document.getElementById('sidePanelDiscLbl').textContent = `DISC · ${d.codigo}`;
+  document.getElementById('sidePanelDiscLbl').textContent = `DISC · ${d.patron || d.codigo}`;
   if (d.natural) {
     const vals = [['D',d.natural.D],['I',d.natural.I],['S',d.natural.S],['C',d.natural.C]];
     vals.forEach(([dim, val]) => {
@@ -8888,7 +8843,7 @@ function etapaRegistrarHito(hito) {
 function etapaAvanzar(contexto) {
   // Construir mensaje contextual para el agente
   const msgs = {
-    disc_completado: `Mi perfil DISC acaba de calcularse: ${PARTICIPANTE.disc.codigo} — ${PARTICIPANTE.disc.patron}. ¿Qué significa esto para mi búsqueda de empleo y cómo lo uso en entrevistas?`,
+    disc_completado: `Mi perfil DISC acaba de calcularse: patrón ${PARTICIPANTE.disc.patron} (segmentos ${PARTICIPANTE.disc.codigo}). ¿Qué significa esto para mi búsqueda de empleo y cómo lo uso en entrevistas?`,
     kostick_completado: `Acabo de completar el test Kostick. Mis puntajes (0 a 9) son: ${KOSTICK_GRUPOS.map(([g, ls]) => g + ': ' + ls.map(l => l + ' ' + (PARTICIPANTE.kostick[l] || 0)).join(', ')).join('; ')}. ¿Cómo interpreto estos resultados en mi contexto de ${PARTICIPANTE.sector}?`
   };
   const msg = msgs[contexto] || `Continúemos con el proceso. Contexto: ${contexto}`;

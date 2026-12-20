@@ -1,11 +1,10 @@
-/* ATDC — gráficos técnicos de los tests (REQ-GRAFICOS-TESTS v3, 2026-12-19).
+/* ATDC — gráficos técnicos de los tests (REQ-GRAFICOS-TESTS v3 + REQ-DISC-CORRECTOR, 2026-12-19).
    Una sola versión, con el máximo detalle, igual para el participante, el administrador,
-   el Informe Final y el PDF (pedido de Isaac: «admin y usuarios deben ver el mismo nivel
-   de detalle; entendible para usuario, admin y psicólogo»). Sin emojis: íconos de línea.
-   · DISC: ficha (código, patrón, dimensiones predominantes, adaptación), Gráficos I (MÁS),
-     II (MENOS, eje invertido) y III (integrado = MÁS − MENOS) con las mismas franjas de nivel
-     que usa el servidor, media esperada (7 de 28), tabla de resultados, tarjetas por
-     dimensión y nota metodológica.
+   el Informe Final y el PDF. Sin emojis: íconos de línea. Sin textos propios de interpretación:
+   las conductas vienen del corrector del consultor.
+   · DISC (método del corrector): ficha (patrón clásico, número de segmento, adaptación), Gráficos I
+     (MÁS) y II (MENOS) con media 7 de 28, Gráfico III en la escala del corrector con los segmentos
+     1–7, tabla de resultados, conductas del patrón (TablasDISC) y nota metodológica.
    · Kostick (PAPI-I): rueda de los 20 factores con rango esperado y las 7 áreas, resumen,
      tabla factor por factor (tipo, puntaje, rango, estado, análisis y riesgo del corrector),
      relaciones entre factores, síntesis y nota metodológica.
@@ -15,12 +14,7 @@ window.ATDC_GRAF = (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (x, d) => Number(x).toLocaleString('es-CL', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
   const DIM = [['D', 'Dominancia', '#DC2626'], ['I', 'Influencia', '#CA8A04'], ['S', 'Estabilidad', '#16A34A'], ['C', 'Conciencia', '#2563EB']];
-  const DESC_DIM = {
-    D: 'Cómo enfrenta problemas y desafíos: decisión, control, orientación a resultados.',
-    I: 'Cómo se relaciona e influye en otros: comunicación, entusiasmo, persuasión.',
-    S: 'Cómo responde al ritmo y al cambio: constancia, paciencia, cooperación.',
-    C: 'Cómo responde a normas y procedimientos: precisión, calidad, análisis.',
-  };
+
   const GRUPOS = [['Capacidad de trabajo', ['N', 'G', 'A']], ['Dotes de mando', ['L', 'P', 'I']], ['Dinamismo', ['T', 'V']],
     ['Sociabilidad', ['X', 'S', 'B', 'O']], ['Actitud ante el trabajo', ['R', 'D', 'C']], ['Naturaleza emocional', ['Z', 'E']],
     ['Subordinación', ['K', 'F', 'W']]];
@@ -36,13 +30,7 @@ window.ATDC_GRAF = (function () {
     W: 'Normas y supervisión' };
   const TIPO = { N: 'Necesidad', G: 'Rol', A: 'Necesidad', L: 'Rol', P: 'Necesidad', I: 'Rol', T: 'Rol', V: 'Rol', X: 'Necesidad', S: 'Rol',
     B: 'Necesidad', O: 'Necesidad', R: 'Rol', D: 'Rol', C: 'Rol', Z: 'Necesidad', E: 'Rol', K: 'Necesidad', F: 'Necesidad', W: 'Necesidad' };
-  // Frase breve por dimensión y nivel del gráfico integrado (Alta ≥ +4, Baja ≤ −4)
-  const FRASE = {
-    D: { Alta: 'Orientación a resultados, decisión rápida y gusto por los desafíos.', Equilibrio: 'Asume el mando cuando hace falta, sin imponerse.', Baja: 'Prefiere acordar antes que imponer; evita la confrontación.' },
-    I: { Alta: 'Facilidad para convencer, animar y crear redes.', Equilibrio: 'Se relaciona bien sin necesitar ser el centro.', Baja: 'Prefiere lo concreto y los datos a convencer o animar.' },
-    S: { Alta: 'Constancia, paciencia y lealtad; cuida la estabilidad del equipo.', Equilibrio: 'Se adapta a cambios sin perder el ritmo.', Baja: 'Poca tolerancia a la rutina y la espera; busca variedad.' },
-    C: { Alta: 'Cuida normas, calidad y precisión; decide con información.', Equilibrio: 'Combina orden con flexibilidad.', Baja: 'Prefiere la acción a los procedimientos y el detalle.' },
-  };
+
 
   // Íconos de línea (estilo Lucide, licencia ISC)
   const ICO = {
@@ -77,26 +65,45 @@ window.ATDC_GRAF = (function () {
           aviso: 'rgba(245,158,11,.12)', avisoBorde: 'var(--amber,#F59E0B)', acento: 'var(--blue2,#3B82F6)' };
   }
   const uid = p => p + Math.random().toString(36).slice(2, 7);
-  // Mismos cortes que el servidor (_interpretar_conteo_disc): media esperada = 7 de 28
-  const nivelMas = v => (v >= 11 ? 'Alta' : v >= 8 ? 'Media-alta' : v >= 4 ? 'Media-baja' : 'Baja');
-  const nivelMenos = v => (v >= 11 ? 'Muy rechazada' : v >= 8 ? 'Rechazo medio-alto' : v >= 4 ? 'Rechazo medio-bajo' : 'Poco rechazada');
-  const nivelInt = v => (v >= 4 ? 'Alta' : v <= -4 ? 'Baja' : 'Equilibrio');
   const tabla = C => `width:100%;border-collapse:collapse;font-size:12px;color:${C.txt};`;
   const th = (C, al) => `text-align:${al || 'left'};padding:6px 7px;background:${C.cab};border-bottom:1px solid ${C.borde};font-weight:700;font-size:11.5px;white-space:nowrap;`;
   const td = (C, al) => `text-align:${al || 'left'};padding:6px 7px;border-bottom:1px solid ${C.borde};vertical-align:top;`;
   const nota = (C, html) => `<div style="font-size:11.5px;color:${C.sub};line-height:1.5;border-left:3px solid ${C.borde};padding:6px 10px;margin-top:10px;break-inside:avoid;">${html}</div>`;
 
-  /* ---------- DISC ---------- */
+  /* ---------- DISC (método del corrector del consultor) ---------- */
+  // Escala del Gráfico III del corrector (hoja CORRECCIÓN_disc, columnas Q:V): [intensidad, valor MÁS − MENOS].
+  // Las intensidades 25–28 son el segmento 7, 21–24 el 6, … 1–4 el 1 (cuatro intensidades por segmento).
+  const ESCALA_III = {
+    D: [[28, 28], [27, 12], [25, 9], [24, 8], [23, 7], [22, 6], [21, 5], [20, 4], [19, 3], [17, 2], [16, 1], [14, 0], [12, -1], [11, -2], [9, -3], [8, -4], [7, -5], [6, -6], [5, -7], [4, -8], [2, -11], [1, -28]],
+    I: [[28, 28], [27, 10], [25, 7], [24, 6], [23, 5], [22, 4], [20, 3], [18, 2], [16, 1], [15, 0], [13, -1], [12, -2], [10, -3], [8, -4], [7, -5], [6, -6], [5, -7], [4, -8], [2, -11], [1, -28]],
+    S: [[28, 28], [27, 10], [25, 8], [24, 7], [23, 6], [22, 4], [21, 3], [20, 2], [19, 1], [17, 0], [16, -1], [15, -2], [13, -3], [12, -4], [11, -5], [9, -6], [8, -7], [7, -8], [6, -9], [5, -10], [4, -11], [2, -13], [1, -28]],
+    C: [[28, 28], [27, 11], [25, 9], [24, 8], [23, 7], [22, 6], [21, 5], [20, 4], [18, 3], [16, 2], [15, 1], [13, 0], [12, -1], [10, -2], [8, -3], [7, -4], [5, -5], [4, -6], [2, -11], [1, -28]],
+  };
+  // Cortes de segmento del corrector (Resultado_DISC!G125:M131): segmento = cortes superados
+  const CORTES = { D: [8, 4, 1, -1, -4, -8, -29], I: [6, 3, 1, -2, -4, -8, -29], S: [7, 2, 1, -4, -7, -11, -29], C: [8, 4, 2, -1, -3, -6, -29] };
+  const segmentoDe = (k, v) => CORTES[k].filter(c => v > c).length;
+  function intensidad(k, v) {
+    const pts = ESCALA_III[k];
+    if (v >= pts[0][1]) return pts[0][0];
+    for (let n = 1; n < pts.length; n++) {
+      const [i1, v1] = pts[n - 1], [i2, v2] = pts[n];
+      if (v <= v1 && v >= v2) return v1 === v2 ? i1 : i2 + (i1 - i2) * (v - v2) / (v1 - v2);
+    }
+    return 1;
+  }
+  const ETIQ = [['emociones', 'Emociones'], ['meta', 'Meta'], ['juzga', 'Juzga a los demás por'], ['influye', 'Influye en los demás mediante'],
+    ['valor', 'Su valor para la organización'], ['abusa', 'Abusa de'], ['bajo_presion', 'Bajo presión'], ['teme', 'Teme'], ['mas_eficaz', 'Sería más eficaz si']];
+
   function _discDatos(disc) {
     if (!disc) return null;
     const nat = disc.natural || {}, ad = disc.adaptado || {};
     if (!['D', 'I', 'S', 'C'].some(k => Number(nat[k]) > 0)) return null;
-    const mas = {}, menos = {}, comp = {};
+    const mas = {}, menos = {}, comp = {}, seg = {};
     ['D', 'I', 'S', 'C'].forEach(k => {
-      mas[k] = Number(nat[k]) || 0; menos[k] = Number(ad[k]) || 0;
-      comp[k] = disc.nuclear && typeof disc.nuclear[k] === 'number' && Object.values(disc.nuclear).some(x => x) ? disc.nuclear[k] : mas[k] - menos[k];
+      mas[k] = Number(nat[k]) || 0; menos[k] = Number(ad[k]) || 0; comp[k] = mas[k] - menos[k];
+      seg[k] = (disc.segmentos && Number(disc.segmentos[k])) || segmentoDe(k, comp[k]);
     });
-    return { mas, menos, comp };
+    return { mas, menos, comp, seg };
   }
   const _plano = d => (Math.max(...Object.values(d.mas)) - Math.min(...Object.values(d.mas))) <= 2;
   const _dominante = vals => Object.keys(vals).reduce((a, b) => (vals[b] > vals[a] ? b : a));
@@ -104,40 +111,43 @@ window.ATDC_GRAF = (function () {
     Object.keys(vals).forEach(k => { const iguales = o.map((x, i) => [x, i + 1]).filter(([x]) => vals[x] === vals[k]).map(([, i]) => i);
       r[k] = iguales.length > 1 ? `${Math.min(...iguales)}°=` : `${iguales[0]}°`; }); return r; };
 
-  function _grafLinea(titulo, sub, vals, min, max, invertido, bandas, lectura, refs, C, id) {
-    const W = 276, H = 256, x0 = 34, x1 = W - 66, y0 = 50, y1 = H - 36;
+  /* Gráfico de línea. cfg: {min, max, invertido} o {pos: valor→0..1}; bandas [[a, b, color, etiqueta]] en la misma
+     unidad que pos; refs [[v, etiqueta]]; marcas (valores del eje); punto (k, v) → valor a ubicar; etiquetaPunto; extraX */
+  function _grafLinea(titulo, sub, vals, cfg, lectura, C, id) {
+    const W = 276, H = 268, x0 = 34, x1 = W - 60, y0 = 50, y1 = H - 48;
     const xs = i => x0 + (x1 - x0) * (i + 0.5) / 4;
-    const ys = v => { let t = (v - min) / (max - min); if (invertido) t = 1 - t; return y1 - t * (y1 - y0); };
-    const fondos = bandas.map(([a, b, col, et]) => {
-      const ya = ys(Math.max(min, Math.min(max, a))), yb = ys(Math.max(min, Math.min(max, b)));
-      const top = Math.min(ya, yb), alto = Math.abs(yb - ya);
+    const frac = cfg.pos || (v => { let t = (v - cfg.min) / (cfg.max - cfg.min); if (cfg.invertido) t = 1 - t; return t; });
+    const ys = v => y1 - frac(v) * (y1 - y0);
+    const fondos = (cfg.bandas || []).map(([a, b, col, et]) => {
+      const ya = ys(a), yb = ys(b), top = Math.min(ya, yb), alto = Math.abs(yb - ya);
       return `<rect x="${x0}" y="${top}" width="${x1 - x0}" height="${alto}" fill="${col}"/>
-        <line x1="${x1}" x2="${x1 + 3}" y1="${top}" y2="${top}" stroke="${C.grid}"/>
-        <text x="${x1 + 5}" y="${top + alto / 2 + 3}" text-anchor="start" font-size="8.5" fill="${C.sub}">${esc(et)}</text>`;
+        <line x1="${x0}" x2="${x1 + 3}" y1="${top}" y2="${top}" stroke="${C.grid}" stroke-width="0.6"/>
+        ${et ? `<text x="${x1 + 5}" y="${top + alto / 2 + 3}" text-anchor="start" font-size="8.5" fill="${C.sub}">${esc(et)}</text>` : ''}`;
     }).join('');
-    const paso = (max - min) > 24 ? 8 : 4, marcas = [];
-    for (let v = Math.ceil(min / paso) * paso; v <= max; v += paso) marcas.push(v);
-    const ejeY = marcas.map(v => `<text x="${x0 - 5}" y="${ys(v) + 3.5}" text-anchor="end" font-size="9" fill="${C.sub}">${v}</text>`).join('');
-    const lineasRef = (refs || []).map(([v, et]) => `<line x1="${x0}" x2="${x1}" y1="${ys(v)}" y2="${ys(v)}" stroke="${C.eje}" stroke-dasharray="4 3" stroke-width="1"/>
+    const ejeY = (cfg.marcas || []).map(v => `<line x1="${x0}" x2="${x1}" y1="${ys(v)}" y2="${ys(v)}" stroke="${C.grid}" stroke-width="0.5"/>
+      <text x="${x0 - 5}" y="${ys(v) + 3.5}" text-anchor="end" font-size="9" fill="${C.sub}">${v}</text>`).join('');
+    const lineasRef = (cfg.refs || []).map(([v, et]) => `<line x1="${x0}" x2="${x1}" y1="${ys(v)}" y2="${ys(v)}" stroke="${C.eje}" stroke-dasharray="4 3" stroke-width="1"/>
       <text x="${x0 + 3}" y="${ys(v) - 3}" font-size="8" fill="${C.sub}">${esc(et)}</text>`).join('');
-    const dom = _dominante(invertido ? Object.fromEntries(Object.entries(vals).map(([k, v]) => [k, -v])) : vals);
-    const pts = DIM.map(([k], i) => `${xs(i)},${ys(vals[k])}`).join(' ');
+    const posY = k => ys(cfg.punto ? cfg.punto(k, vals[k]) : vals[k]);
+    const dom = cfg.dominante;
+    const pts = DIM.map(([k], i) => `${xs(i)},${posY(k)}`).join(' ');
     const borde = C.fondo === 'transparent' ? 'var(--bg2,#111827)' : '#fff';
     const puntos = DIM.map(([k, n, col], i) => {
-      const y = ys(vals[k]), abajo = y > y1 - 16, arriba = y < y0 + 14;
-      const et = `${vals[k] > 0 && min < 0 ? '+' : ''}${vals[k]}`;
+      const y = posY(k), abajo = y > y1 - 16, arriba = y < y0 + 14;
+      const et = cfg.etiquetaPunto ? cfg.etiquetaPunto(k, vals[k]) : String(vals[k]);
       const tx = abajo || arriba ? xs(i) + 14 : xs(i), ty = abajo || arriba ? y + 3.5 : y - (k === dom ? 15 : 10);
       return `${k === dom ? `<circle cx="${xs(i)}" cy="${y}" r="10" fill="none" stroke="${col}" stroke-width="2"/>` : ''}
-        <circle cx="${xs(i)}" cy="${y}" r="5" fill="${col}" stroke="${borde}" stroke-width="2"><title>${n}: ${et}</title></circle>
-        <text x="${tx}" y="${ty}" text-anchor="${abajo || arriba ? 'start' : 'middle'}" font-size="10.5" font-weight="700" fill="${C.txt}">${et}</text>`;
+        <circle cx="${xs(i)}" cy="${y}" r="5" fill="${col}" stroke="${borde}" stroke-width="2"><title>${n}: ${esc(et)}</title></circle>
+        <text x="${tx}" y="${ty}" text-anchor="${abajo || arriba ? 'start' : 'middle'}" font-size="10.5" font-weight="700" fill="${C.txt}">${esc(et)}</text>`;
     }).join('');
-    const ejeX = DIM.map(([k, , col], i) => `<text x="${xs(i)}" y="${y1 + 18}" text-anchor="middle" font-size="12" font-weight="800" fill="${col}">${k}</text>`).join('');
+    const ejeX = DIM.map(([k, , col], i) => `<text x="${xs(i)}" y="${y1 + 17}" text-anchor="middle" font-size="12" font-weight="800" fill="${col}">${k}</text>
+      ${cfg.extraX ? `<text x="${xs(i)}" y="${y1 + 31}" text-anchor="middle" font-size="9" fill="${C.sub}">${esc(cfg.extraX(k))}</text>` : ''}`).join('');
     return `<div style="flex:1;min-width:210px;max-width:290px;">
       <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;" role="img" aria-labelledby="${id}t ${id}d">
       <title id="${id}t">${esc(titulo)}</title><desc id="${id}d">${esc(sub)}: ${DIM.map(([k]) => k + ' ' + vals[k]).join(', ')}</desc>
       <text x="${(x0 + x1) / 2}" y="16" text-anchor="middle" font-size="12.5" font-weight="800" fill="${C.txt}">${esc(titulo)}</text>
       <text x="${(x0 + x1) / 2}" y="31" text-anchor="middle" font-size="9.5" fill="${C.sub}">${esc(sub)}</text>
-      ${fondos}<line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" stroke="${C.grid}"/>${ejeY}${lineasRef}
+      ${fondos}${ejeY}<line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" stroke="${C.grid}"/>${lineasRef}
       <polyline points="${pts}" fill="none" stroke="${C.linea}" stroke-width="2.2"/>${puntos}${ejeX}</svg>
       <div style="font-size:11px;color:${C.sub};text-align:center;line-height:1.35;margin-top:2px;">${esc(lectura)}</div></div>`;
   }
@@ -145,21 +155,26 @@ window.ATDC_GRAF = (function () {
     return `<div style="display:flex;gap:7px;align-items:flex-start;background:${C.aviso};border:1px solid ${C.avisoBorde};border-radius:8px;padding:7px 10px;font-size:12px;color:${C.txt};margin-top:8px;">
       ${ico('alerta', C.ambar)}<div><b>Perfil poco diferenciado:</b> las cuatro dimensiones salen casi iguales en el Gráfico I. Conviene validarlo en la entrevista antes de usarlo para tomar decisiones.</div></div>`;
   }
-  /** Gráficos I, II y III */
+  /** Gráficos I (MÁS), II (MENOS) y III (integrado, en la escala de segmentos del corrector) */
   function discSvg(disc, opts) {
     opts = opts || {};
     const d = _discDatos(disc); if (!d) return '';
     const C = colores(opts.impreso), id = uid('gd');
     const maxMas = Math.max(16, ...Object.values(d.mas), ...Object.values(d.menos));
-    const lim = Math.max(12, ...Object.values(d.comp).map(Math.abs));
-    const bI = [[0, 3.5, C.b1, 'Baja'], [3.5, 7.5, C.b2, 'Media-baja'], [7.5, 10.5, C.b3, 'Media-alta'], [10.5, maxMas, C.b4, 'Alta']];
-    const bII = [[0, 3.5, C.b4, 'Muy propia'], [3.5, 7.5, C.b3, 'Propia'], [7.5, 10.5, C.b2, 'Poco propia'], [10.5, maxMas, C.b1, 'Rechazada']];
-    const bIII = [[-lim, -3.5, C.bNeg, 'Baja'], [-3.5, 3.5, C.b1, 'Equilibrio'], [3.5, lim, C.bPos, 'Alta']];
+    const marcas = []; for (let v = 0; v <= maxMas; v += 4) marcas.push(v);
+    const bandasIII = [1, 2, 3, 4, 5, 6, 7].map(k => [4 * k - 3.5, 4 * k + 0.5, k % 2 ? C.b3 : C.b1, `Seg. ${k}`]);
+    const signo = v => `${v > 0 ? '+' : ''}${v}`;
+    const domMenos = _dominante(Object.fromEntries(Object.entries(d.menos).map(([k, v]) => [k, -v])));
     return `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
-      ${_grafLinea('Gráfico I · MÁS', 'Cómo te muestras', d.mas, 0, maxMas, false, bI, 'Conducta visible en el trabajo: cómo te ven los demás.', [[7, 'media 7']], C, id + 'a')}
-      ${_grafLinea('Gráfico II · MENOS', 'Bajo presión (eje invertido)', d.menos, 0, maxMas, true, bII, 'Lo que menos te describe; arriba = más propio de ti.', [[7, 'media 7']], C, id + 'b')}
-      ${_grafLinea('Gráfico III · Integrado', 'Estilo de fondo (MÁS − MENOS)', d.comp, -lim, lim, false, bIII, 'Forma natural y estable de actuar, más allá del contexto.', [[0, '0']], C, id + 'c')}</div>
-      <div style="font-size:11px;color:${C.sub};text-align:center;margin-top:6px;">El anillo marca la dimensión más fuerte de cada gráfico. Línea punteada: media esperada.
+      ${_grafLinea('Gráfico I · MÁS', 'Elecciones «me describe más» (de 28)', d.mas,
+        { min: 0, max: maxMas, marcas, refs: [[7, 'media 7']], dominante: _dominante(d.mas) }, 'Conducta que la persona muestra en su entorno.', C, id + 'a')}
+      ${_grafLinea('Gráfico II · MENOS', 'Elecciones «me describe menos» (de 28)', d.menos,
+        { min: 0, max: maxMas, marcas, refs: [[7, 'media 7']], dominante: domMenos }, 'Conductas que la persona rechaza.', C, id + 'b')}
+      ${_grafLinea('Gráfico III · Integrado', 'MÁS − MENOS en la escala del corrector', d.comp,
+        { pos: i => (i - 0.5) / 28, bandas: bandasIII, refs: [[14.5, 'línea media']], dominante: _dominante(d.comp),
+          punto: (k, v) => intensidad(k, v), etiquetaPunto: (k, v) => signo(v), extraX: k => `seg. ${d.seg[k]}` },
+        'Base del número de segmento y del patrón clásico.', C, id + 'c')}</div>
+      <div style="font-size:11px;color:${C.sub};text-align:center;margin-top:6px;">El anillo marca la dimensión más fuerte de cada gráfico (en el II, la menos rechazada).
         ${DIM.map(([k, n, c]) => `<b style="color:${c}">${k}</b> ${n}`).join(' · ')}</div>
       ${_plano(d) ? _avisoPlano(C) : ''}`;
   }
@@ -168,55 +183,50 @@ window.ATDC_GRAF = (function () {
     opts = opts || {};
     const d = _discDatos(disc); if (!d) return '';
     const C = colores(opts.impreso), pos = _posiciones(d.comp);
-    const orden = Object.keys(d.comp).sort((a, b) => d.comp[b] - d.comp[a]);
-    const nombre = k => DIM.find(x => x[0] === k)[1];
-    const patron = disc.patron && disc.patron !== 'Por evaluar' ? String(disc.patron) : '';
-    const fila = (et, val) => `<div style="display:flex;gap:8px;padding:3px 0;"><span style="min-width:150px;color:${C.sub};">${et}</span><span style="flex:1;">${val}</span></div>`;
+    const fila = (et, val) => `<div style="display:flex;gap:8px;padding:3px 0;"><span style="min-width:180px;color:${C.sub};">${et}</span><span style="flex:1;">${val}</span></div>`;
+    const patron = disc.patron && disc.patron !== 'Por evaluar' && disc.patron !== 'Sin evaluar' ? String(disc.patron).split(' — ')[0] : '';
+    const codSeg = DIM.map(([k]) => d.seg[k]).join('-');
     const ficha = `<div style="font-size:12.5px;color:${C.txt};border:1px solid ${C.borde};border-radius:10px;padding:8px 12px;background:${C.tarjeta};break-inside:avoid;">
-      ${fila('Código del perfil', `<b>${esc(disc.codigo || orden[0])}</b>`)}
-      ${patron ? fila('Patrón', esc(patron)) : ''}
-      ${fila('Dimensión predominante', `<b style="color:${DIM.find(x => x[0] === orden[0])[2]}">${orden[0]} — ${nombre(orden[0])}</b> (integrado ${d.comp[orden[0]] > 0 ? '+' : ''}${d.comp[orden[0]]})`)}
-      ${fila('Segunda dimensión', `${orden[1]} — ${nombre(orden[1])} (integrado ${d.comp[orden[1]] > 0 ? '+' : ''}${d.comp[orden[1]]})`)}
-      ${disc.mascara_laboral ? fila('Adaptación al trabajo', esc(disc.mascara_laboral)) : ''}
-      ${fila('Control de respuestas', `MÁS suma ${Object.values(d.mas).reduce((a, b) => a + b, 0)} y MENOS suma ${Object.values(d.menos).reduce((a, b) => a + b, 0)} (deben sumar 28 cada uno)`)}</div>`;
+      ${patron ? fila('Patrón clásico (corrector)', `<b>${esc(patron)}</b>`) : ''}
+      ${fila('Número de segmento (D-I-S-C)', `<b>${codSeg}</b>`)}
+      ${disc.mascara_laboral ? fila('Adaptación al trabajo (ATDC)', esc(disc.mascara_laboral)) : ''}
+      ${fila('Control de respuestas', `MÁS suma ${Object.values(d.mas).reduce((a, b) => a + b, 0)} y MENOS suma ${Object.values(d.menos).reduce((a, b) => a + b, 0)} (deben sumar 28 cada uno)`)}
+      ${disc.cuestionario === 'anterior' ? fila('Cuestionario', `<span style="color:${C.ambar}">Versión anterior de ATDC, no la del corrector. Se recalculó con el método del corrector${disc.resultado_anterior ? ` (antes figuraba «${esc(disc.resultado_anterior)}»)` : ''}. Conviene repetir el test.</span>`) : ''}</div>`;
     const filas = DIM.map(([k, n, col]) => `<tr>
-      <td style="${td(C)}"><b style="color:${col}">${k}</b> ${n}<div style="font-size:11px;color:${C.sub};">${esc(DESC_DIM[k])}</div></td>
-      <td style="${td(C, 'center')}"><b>${d.mas[k]}</b><div style="font-size:11px;color:${C.sub};">${nivelMas(d.mas[k])}</div></td>
-      <td style="${td(C, 'center')}"><b>${d.menos[k]}</b><div style="font-size:11px;color:${C.sub};">${nivelMenos(d.menos[k])}</div></td>
-      <td style="${td(C, 'center')}"><b>${d.comp[k] > 0 ? '+' : ''}${d.comp[k]}</b><div style="font-size:11px;color:${nivelInt(d.comp[k]) === 'Alta' ? C.ok : nivelInt(d.comp[k]) === 'Baja' ? C.mal : C.sub};">${nivelInt(d.comp[k])}</div></td>
+      <td style="${td(C)}"><b style="color:${col}">${k}</b> ${n}</td>
+      <td style="${td(C, 'center')}"><b>${d.mas[k]}</b></td>
+      <td style="${td(C, 'center')}"><b>${d.menos[k]}</b></td>
+      <td style="${td(C, 'center')}"><b>${d.comp[k] > 0 ? '+' : ''}${d.comp[k]}</b></td>
+      <td style="${td(C, 'center')}"><b>${d.seg[k]}</b> de 7</td>
       <td style="${td(C, 'center')}">${pos[k]}</td></tr>`).join('');
     return `${ficha}
       <div style="overflow-x:auto;margin-top:8px;"><table style="${tabla(C)}">
       <thead><tr><th style="${th(C)}">Dimensión</th><th style="${th(C, 'center')}">MÁS (de 28)</th><th style="${th(C, 'center')}">MENOS (de 28)</th>
-        <th style="${th(C, 'center')}">Integrado</th><th style="${th(C, 'center')}">Posición</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+        <th style="${th(C, 'center')}">Integrado</th><th style="${th(C, 'center')}">Segmento</th><th style="${th(C, 'center')}">Posición</th></tr></thead><tbody>${filas}</tbody></table></div>`;
   }
-  /** Tarjetas por dimensión (lectura en lenguaje simple) */
-  function discTarjetas(disc, opts) {
+  /** Conductas del patrón, tal como las entrega el corrector (TablasDISC / Informe DISC) */
+  function discConductas(disc, opts) {
     opts = opts || {};
-    const d = _discDatos(disc); if (!d) return '';
-    const C = colores(opts.impreso), lim = Math.max(16, ...Object.values(d.comp).map(Math.abs));
-    const tarjetas = DIM.map(([k, n, col]) => {
-      const v = d.comp[k], niv = nivelInt(v), ancho = Math.min(50, Math.abs(v) / lim * 50);
-      return `<div style="flex:1 1 180px;min-width:170px;border:1px solid ${C.borde};border-top:4px solid ${col};border-radius:10px;padding:9px 11px;background:${C.tarjeta};break-inside:avoid;">
-        <div style="font-weight:800;font-size:12.5px;color:${col};">${k} — ${n}</div>
-        <div style="font-size:11px;color:${C.sub};margin-top:2px;">MÁS <b style="color:${C.txt}">${d.mas[k]}</b> · MENOS <b style="color:${C.txt}">${d.menos[k]}</b></div>
-        <div style="font-size:20px;font-weight:800;color:${C.txt};margin:2px 0;">${v > 0 ? '+' : ''}${v}
-          <span style="font-size:11.5px;color:${niv === 'Alta' ? C.ok : niv === 'Baja' ? C.mal : C.sub};">${niv}</span></div>
-        <div style="height:7px;background:${C.pista};border-radius:4px;position:relative;" aria-hidden="true">
-          <div style="position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:${C.eje};"></div>
-          <div style="position:absolute;${v >= 0 ? 'left:50%' : 'right:50%'};width:${ancho}%;height:7px;background:${col};border-radius:4px;"></div></div>
-        <div style="font-size:11px;color:${C.sub};margin-top:6px;line-height:1.35;">${esc(FRASE[k][niv])}</div></div>`;
-    }).join('');
-    return `<div style="display:flex;flex-wrap:wrap;gap:8px;">${tarjetas}</div>`;
+    if (!disc) return '';
+    const C = colores(opts.impreso);
+    const patron = disc.patron ? String(disc.patron).split(' — ')[0] : '';
+    if (disc.patron_especial) {
+      return `<div style="font-size:12.5px;color:${C.txt};border:1px solid ${C.avisoBorde};background:${C.aviso};border-radius:10px;padding:9px 12px;line-height:1.5;break-inside:avoid;">
+        <b>Patrón del ${esc(patron)}.</b> ${esc(disc.patron_especial)}</div>`;
+    }
+    const c = disc.conductas; if (!c) return '';
+    const filas = ETIQ.filter(([k]) => c[k]).map(([k, et]) => `<tr style="break-inside:avoid;"><td style="${td(C)}width:30%;font-weight:700;">${et}</td><td style="${td(C)}">${esc(c[k])}</td></tr>`).join('');
+    const det = (c.detalle || []).map(p => `<p style="margin:6px 0;">${esc(p)}</p>`).join('');
+    return `<div style="overflow-x:auto;"><table style="${tabla(C)}"><thead><tr><th colspan="2" style="${th(C)}">Patrón del ${esc(patron)}</th></tr></thead><tbody>${filas}</tbody></table></div>
+      ${det ? `<div style="font-size:12.5px;color:${C.txt};line-height:1.5;margin-top:8px;"><div style="font-weight:700;">Detalle del patrón</div>${det}</div>` : ''}`;
   }
   function discNota(opts) {
     const C = colores((opts || {}).impreso);
-    return nota(C, `${ico('libro', C.sub, 13)} <b>Cómo se lee el DISC.</b> El cuestionario tiene 28 grupos de cuatro adjetivos; en cada grupo se elige el que más
-      describe a la persona (MÁS) y el que menos (MENOS). Cada gráfico suma 28 y la media esperada por dimensión es 7.
-      <b>Gráfico I (MÁS):</b> Baja 0–3, Media-baja 4–7, Media-alta 8–10, Alta 11 o más.
-      <b>Gráfico II (MENOS):</b> mismo conteo con el eje invertido: un valor bajo (arriba) indica que esa conducta es propia de la persona; uno alto, que la rechaza.
-      <b>Gráfico III (integrado):</b> MÁS − MENOS, de −28 a +28; Alta desde +4, Baja desde −4, Equilibrio entre ambos.
-      El código del perfil reúne la dimensión integrada más alta y, si también es positiva, la segunda.`);
+    return nota(C, `${ico('libro', C.sub, 13)} <b>Cómo se lee el DISC.</b> El cuestionario tiene 28 grupos de cuatro palabras; en cada grupo se elige la que más
+      describe a la persona (MÁS) y la que menos (MENOS). Cada gráfico suma 28; la media por dimensión es 7.
+      El <b>Gráfico III</b> (MÁS − MENOS) se ubica en la escala del corrector y cada dimensión queda en un <b>segmento de 1 a 7</b>.
+      Los cuatro segmentos forman el <b>número de segmento</b>, que según la tabla del corrector corresponde a un <b>patrón clásico</b>;
+      las conductas del patrón (emociones, meta, bajo presión y otras) son los textos del corrector, sin cambios.`);
   }
 
   /* ---------- KOSTICK (PAPI-I) ---------- */
@@ -368,7 +378,7 @@ window.ATDC_GRAF = (function () {
       html += h1('disc', 'DISC — Perfil conductual')
         + h2('ficha', 'Ficha del resultado') + discTabla(disc, opts)
         + h2('disc', 'Gráficos I, II y III') + dA
-        + h2('info', 'Lectura por dimensión') + discTarjetas(disc, opts)
+        + (disc && (disc.conductas || disc.patron_especial) ? h2('info', 'Conductas asociadas al patrón (corrector)') + discConductas(disc, opts) : '')
         + discNota(opts);
     }
     if (kv) {
@@ -381,7 +391,7 @@ window.ATDC_GRAF = (function () {
     html += `<div style="font-size:11px;color:${C.sub};margin-top:12px;font-style:italic;">Resultados de apoyo para el desarrollo de carrera. Se interpretan junto con la entrevista y la trayectoria; no constituyen un diagnóstico clínico.</div>`;
     return `<div class="atdc-graficos" data-sin-iconos>${html}</div>`;
   }
-  return { discSvg, discTabla, discTarjetas, kostickSvg, kostickResumen, kostickTabla, bloque, kostickDatos, GRUPOS, RANGO };
+  return { discSvg, discTabla, discConductas, kostickSvg, kostickResumen, kostickTabla, bloque, kostickDatos, GRUPOS, RANGO };
 })();
 /* Índice de la sección del informe donde van los gráficos: la psicométrica (DISC/Kostick);
    si no hay, la de perfil; si tampoco, la primera. */

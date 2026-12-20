@@ -98,7 +98,8 @@ window.ATDC_PDF = (function () {
   // en el segundo caso se arma con las dos dimensiones más altas del perfil natural.
   const _dc = String((P.disc && P.disc.codigo) || '');
   const _nat = (P.disc && P.disc.natural) || null;
-  const disc = /^[DISC]{1,2}$/.test(_dc) ? _dc
+  const _sg = P.disc && P.disc.segmentos;   // REQ-DISC-CORRECTOR: número de segmento D-I-S-C del corrector
+  const disc = _sg ? `${_sg.D}-${_sg.I}-${_sg.S}-${_sg.C}` : /^[DISC]{1,2}$/.test(_dc) ? _dc
     : (_nat && Object.values(_nat).some(v => v > 0)) ? Object.entries(_nat).sort((a, b) => b[1] - a[1]).slice(0, 2).map(e => e[0]).join('') : '';
   const discPat = (P.disc && P.disc.patron && P.disc.patron !== 'Sin evaluar') ? escHtml(String(P.disc.patron).split('—')[0].trim()) : '';
   const kMax = P.kostick_max ? [escHtml(P.kostick_max[0]), P.kostick_max[1]] : null;
@@ -153,7 +154,7 @@ window.ATDC_PDF = (function () {
       <div class="cuerpo"><span class="etiqueta">Plan Profesional</span>
         <h1>Informe de Diagnóstico<br>Profesional</h1><p class="sub">Perfil integral, fortalezas, brechas y posicionamiento de mercado</p>
         <dl><dt>Participante</dt><dd>${nombre}</dd>${cargo ? `<dt>Cargo objetivo</dt><dd>${cargo}</dd>` : ''}${sector ? `<dt>Sector</dt><dd>${sector}</dd>` : ''}<dt>Fecha</dt><dd>${fecha}</dd></dl>
-        <div class="inds">${indicador(ats, 'Puntaje ATS del CV')}${indicador(disc, 'Perfil DISC' + (discPat ? ' · ' + discPat : ''))}${kMax ? indicador(kMax[1] + '/9', 'Kostick · ' + kMax[0]) : ''}</div></div>
+        <div class="inds">${indicador(ats, 'Puntaje ATS del CV')}${indicador(disc, (_sg ? 'Segmentos DISC' : 'Perfil DISC') + (discPat ? ' · ' + discPat : ''))}${kMax ? indicador(kMax[1] + '/9', 'Kostick · ' + kMax[0]) : ''}</div></div>
       <div class="pie">${ISO}<span>ATDC — Asistente de Transición y Desarrollo de Carrera · outplacement.atdc.app<br>Documento confidencial para uso de ${nombre}.</span></div></div>
     <div class="cabecera">${ISO}<span><b>Informe Profesional ATDC</b> · ${nombre} · ${fecha}</span></div>`;
   } else {
@@ -183,7 +184,7 @@ window.ATDC_PDF = (function () {
         <h1>Informe Final<br>de Transición de Carrera</h1><p class="sub">Diagnóstico de empleabilidad y plan de acción</p>
         <div class="barra"></div>
         <dl><dt>Participante</dt><dd>${nombre}</dd>${cargo ? `<dt>Cargo objetivo</dt><dd>${cargo}</dd>` : ''}${sector ? `<dt>Sector</dt><dd>${sector}</dd>` : ''}<dt>Fecha</dt><dd>${fecha}</dd></dl>
-        <div class="inds">${indicador(ats, 'Puntaje ATS del CV')}${indicador(disc, 'Perfil DISC' + (discPat ? ' · ' + discPat : ''))}${kMax ? indicador(kMax[1] + '/9', 'Kostick · ' + kMax[0]) : ''}</div>
+        <div class="inds">${indicador(ats, 'Puntaje ATS del CV')}${indicador(disc, (_sg ? 'Segmentos DISC' : 'Perfil DISC') + (discPat ? ' · ' + discPat : ''))}${kMax ? indicador(kMax[1] + '/9', 'Kostick · ' + kMax[0]) : ''}</div>
         <div class="sello">✓ Revisado y aprobado por el consultor</div></div>
       <div class="pie">${ISO}<span>ATDC — Asistente de Transición y Desarrollo de Carrera · outplacement.atdc.app<br>Documento confidencial, preparado para uso exclusivo de ${nombre}.</span></div></div>
     <div class="indice"><div class="cabecera">${ISO}<span><b>Informe Final ATDC</b> · ${nombre} · ${fecha}</span></div>
