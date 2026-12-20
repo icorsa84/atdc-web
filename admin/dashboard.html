@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <script src="/iconos-ui.js"></script>
+<script src="/tema.js"></script>
 <script>
   /* QA7: la app vive en outplacement.atdc.app; si se abre la copia de atdc.app se redirige
      allí (misma sesión, mismo inicio con Google y una sola versión de la app). */
@@ -33,6 +34,23 @@
     --text: #F1F5F9; --text2: #CBD5E1; --muted: #94A3B8; --blue: #2563EB; --blue2: #3B82F6;
     --green: #22C55E; --amber: #F59E0B; --red: #EF4444; --purple: #8B5CF6;
   }
+  /* REQ-TEMA-02: tema claro opcional (botón en la barra superior). Mismos colores que la app del participante. */
+  :root[data-theme="light"] {
+    --bg: #f6f7fb; --bg2: #ffffff; --bg3: #f1f3f9; --border: #e2e5ef; --border2: #cbd1e3;
+    --text: #111827; --text2: #374151; --muted: #6b7280; --blue: #1e40af; --blue2: #1d4ed8;
+    --green: #0e6b30; --amber: #854d0e; --red: #b91c1c; --purple: #6d28d9;
+  }
+  :root[data-theme="light"] .nav-item.activo { color:#1d4ed8; }
+  :root[data-theme="light"] .badge-esencial { color:#1d4ed8; }
+  :root[data-theme="light"] .badge-profesional { color:#6d28d9; }
+  :root[data-theme="light"] .badge-premium, :root[data-theme="light"] .badge-pago-pendiente { color:#854d0e; }
+  :root[data-theme="light"] .badge-ok, :root[data-theme="light"] .pil-chip.si { color:#0e6b30; }
+  :root[data-theme="light"] .badge-pendiente { color:#b91c1c; }
+  :root[data-theme="light"] .btn-danger { color:#b91c1c; }
+  :root[data-theme="light"] .multi-chip { color:#1e3a8a; background:#dbeafe; }
+  /* colores fijos escritos en línea por el JavaScript del panel */
+  :root[data-theme="light"] [style*="color:#fca5a5"], :root[data-theme="light"] [style*="color:#f87171"] { color:#b91c1c !important; }
+  :root[data-theme="light"] [style*="color:#60a5fa"] { color:#1d4ed8 !important; }
   html { scroll-behavior: smooth; }
   body {
     font-family: 'Segoe UI', system-ui, sans-serif;
@@ -235,7 +253,8 @@
       <div class="logo-sub">Panel Administrador</div>
     </div>
   </div>
-  <button class="btn-salir" onclick="_salir()" style="display:inline-flex;align-items:center;gap:6px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9"></path><polyline points="14 17 19 12 14 7"></polyline><line x1="19" y1="12" x2="8" y2="12"></line></svg> Cerrar sesión</button>
+  <div style="display:flex;align-items:center;gap:10px;"><span data-atdc-tema style="color:var(--text2)"></span>
+  <button class="btn-salir" onclick="_salir()" style="display:inline-flex;align-items:center;gap:6px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9"></path><polyline points="14 17 19 12 14 7"></polyline><line x1="19" y1="12" x2="8" y2="12"></line></svg> Cerrar sesión</button></div>
 </div>
 
 <nav class="navbar" id="navbarSecciones">

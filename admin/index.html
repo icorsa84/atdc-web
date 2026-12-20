@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <script src="/iconos-ui.js"></script>
+<script src="/tema.js"></script>
 <script>
   /* QA7: la app vive en outplacement.atdc.app; si se abre la copia de atdc.app se redirige
      allí (misma sesión, mismo inicio con Google y una sola versión de la app). */
@@ -109,9 +110,19 @@
     color: #93C5FD;
     line-height: 1.5;
   }
+  .tema-esquina { position: fixed; top: 14px; right: 14px; color: #94A3B8; }
+  :root[data-theme="light"] body { background: #f6f7fb; color: #111827; }
+  :root[data-theme="light"] .card { background: #ffffff; border-color: #e2e5ef; box-shadow: 0 12px 40px rgba(15,23,42,.10); }
+  :root[data-theme="light"] .logo-sub, :root[data-theme="light"] .desc, :root[data-theme="light"] label,
+  :root[data-theme="light"] .toggle-pass, :root[data-theme="light"] .tema-esquina { color: #6b7280; }
+  :root[data-theme="light"] input[type="password"], :root[data-theme="light"] input[type="text"] { background: #f6f7fb; border-color: #cbd1e3; color: #111827; }
+  :root[data-theme="light"] .btn:disabled { background: #cbd1e3; }
+  :root[data-theme="light"] .error { color: #b91c1c; }
+  :root[data-theme="light"] .hint { color: #1e40af; background: rgba(37,99,235,.06); }
 </style>
 </head>
 <body>
+<div class="tema-esquina" data-atdc-tema></div>
 <div class="card">
   <div class="logo">
     <div class="logo-hex" aria-hidden="true"><svg width="36" height="36" viewBox="0 0 64 64" fill="none" aria-hidden="true"><line x1="21" y1="43" x2="43" y2="21" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="19" cy="45" r="6" fill="#fff" opacity=".55"/><circle cx="32" cy="32" r="7" fill="#fff"/><circle cx="45" cy="19" r="6" fill="#fff"/></svg></div>

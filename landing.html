@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="/iconos-ui.js"></script>
+<script src="/tema.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Microsoft Clarity — analítica de uso del sitio (proyecto "ATDC Landing", atdc.app) -->
 <script type="text/javascript">
@@ -47,6 +48,17 @@
   --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px;
 }
 
+/* REQ-TEMA-02: tema claro opcional (botón en la barra de navegación) */
+:root[data-theme="light"]{
+  --bg-base:#f6f7fb; --bg-card:#ffffff; --bg-card2:#f1f3f9;
+  --border:#e2e5ef; --border-light:#cbd1e3;
+  --text-primary:#111827; --text-secondary:#4b5563; --text-muted:#6b7280;
+  --green:#0e6b30; --amber:#854d0e; --violet-400:#6d28d9; --blue-500:#1d4ed8;
+  --inicial-color:#0e6b30; --esencial-color:#1d4ed8; --profesional-color:#6d28d9; --premium-color:#92400e;
+}
+:root[data-theme="light"] .nav{background:rgba(246,247,251,.9)}
+:root[data-theme="light"] .tag-blue,:root[data-theme="light"] .tag-esencial{color:#1d4ed8}
+.nav-tema{display:flex;align-items:center;color:var(--text-secondary);margin-left:auto;margin-right:12px}
 /* ── RESET ────────────────────────────────────────────────────────── */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -637,6 +649,7 @@ footer{
         <a href="#planes" class="nav-link" role="listitem">Planes</a>
         <a href="#agente" class="nav-link" role="listitem">Agente IA</a>
       </div>
+      <span class="nav-tema" data-atdc-tema></span>
       <a href="https://outplacement.atdc.app/agente-chat.html?ingresar=1" class="nav-cta" aria-label="Acceder a la plataforma ATDC" onclick="closeMenu()">Acceder →</a>
       <button class="hamburger" id="navBtn" aria-label="Abrir menú" aria-expanded="false" aria-controls="navMobile" onclick="toggleMenu()">
         <span></span><span></span><span></span>

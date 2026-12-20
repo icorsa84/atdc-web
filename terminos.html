@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="/iconos-ui.js"></script>
+<script src="/tema.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Términos de Uso — ATDC</title>
 <meta name="description" content="Términos de Uso de ATDC, conforme a la Ley N.º 19.496 sobre Protección de los Derechos de los Consumidores de Chile.">
@@ -33,13 +34,18 @@
   p{color:#CBD5E1;font-size:.96rem;margin-bottom:10px;}
   strong{color:var(--text);}
   a{color:#60a5fa;}
+  :root[data-theme="light"]{--bg:#f6f7fb;--bg-card:#ffffff;--border:#e2e5ef;--text:#111827;--text-muted:#6b7280;}
+  :root[data-theme="light"] p, :root[data-theme="light"] li{color:#374151;}
+  :root[data-theme="light"] .back, :root[data-theme="light"] a{color:#1d4ed8;}
+  .barra-sup{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;}
+  .barra-sup .back{margin-bottom:0;}
   footer{margin-top:48px;padding-top:24px;border-top:1px solid var(--border);color:var(--text-muted);font-size:.85rem;text-align:center;}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <a href="/" class="back">← Volver a ATDC</a>
+    <div class="barra-sup"><a href="/" class="back">← Volver a ATDC</a><span data-atdc-tema style="color:var(--text-muted)"></span></div>
     <h1>Términos de Uso</h1>
     <p class="fecha">Vigente desde octubre de 2026 · Sujetos a la Ley N.º 19.496 sobre Protección de los Derechos de los Consumidores (Chile) y normativa aplicable</p>
   </header>
