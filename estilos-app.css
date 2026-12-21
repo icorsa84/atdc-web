@@ -1,0 +1,258 @@
+/* ==========================================================================
+   ESTILOS DE PANTALLA DE LA APP DEL PARTICIPANTE (A Sereno, B Escritorio,
+   C Grafito). El participante elige uno en el botón «Estilo de pantalla» de
+   la cabecera; se guarda en localStorage `atdc_estilo` (por defecto «a»).
+   Cada estilo tiene versión clara y oscura (botón de tema). No cambia el
+   logo, el favicon ni el contenido: solo colores, tipografía y disposición.
+   Todas las reglas van bajo html[data-estilo] para ganar a las del archivo
+   principal sin usar !important salvo donde el original ya lo usa.
+   ========================================================================== */
+
+/* ---------- Paletas: A Sereno (verde petróleo, DM Sans) ---------- */
+html[data-estilo="a"][data-theme="light"]{
+  --bg:#F6F7F9;--bg2:#FFFFFF;--bg3:#F1F3F5;--bg4:#E9ECEF;
+  --border:#E3E6EA;--border2:#D3D8DE;
+  --text:#17212B;--text2:#46525E;--muted:#69737E;
+  --acc:#0F5C66;--acc-strong:#0F5C66;--acc-ink:#FFFFFF;--acc-soft:#E3EFF0;--acc-txt:#0F5C66;
+  --user-bg:#E9ECEF;--user-ink:#17212B;
+  --placeholder:rgba(23,33,43,.45);
+}
+html[data-estilo="a"][data-theme="dark"]{
+  --bg:#121619;--bg2:#181D21;--bg3:#1F252A;--bg4:#262D33;
+  --border:#2A3238;--border2:#36404A;
+  --text:#E6EAED;--text2:#B8C1C8;--muted:#8A949C;
+  --acc:#5FB3BC;--acc-strong:#1F6F78;--acc-ink:#0E1416;--acc-soft:rgba(95,179,188,.14);--acc-txt:#7CC4CC;
+  --user-bg:#262D33;--user-ink:#E6EAED;
+  --placeholder:rgba(230,234,237,.4);
+}
+html[data-estilo="a"]{--font:'DM Sans',system-ui,sans-serif;--font-tit:'DM Sans',system-ui,sans-serif}
+
+/* ---------- Paletas: B Escritorio de consultoría (azul marino, Source Sans 3 + Lora) ---------- */
+html[data-estilo="b"][data-theme="light"]{
+  --bg:#F3F4F6;--bg2:#FFFFFF;--bg3:#F7F8FA;--bg4:#ECEFF3;
+  --border:#E2E5EA;--border2:#D0D5DD;
+  --text:#1B2533;--text2:#4A5565;--muted:#69727E;
+  --acc:#1F3A5F;--acc-strong:#1F3A5F;--acc-ink:#FFFFFF;--acc-soft:#E8EDF4;--acc-txt:#1F3A5F;
+  --user-bg:#E8EDF4;--user-ink:#1B2533;
+  --placeholder:rgba(27,37,51,.45);
+}
+html[data-estilo="b"][data-theme="dark"]{
+  --bg:#12171E;--bg2:#18202A;--bg3:#1E2733;--bg4:#25303D;
+  --border:#2A3542;--border2:#364353;
+  --text:#E6EBF1;--text2:#B9C3CF;--muted:#8794A3;
+  --acc:#8EB1DB;--acc-strong:#2D5283;--acc-ink:#101722;--acc-soft:rgba(142,177,219,.14);--acc-txt:#9CBCE2;
+  --user-bg:#25303D;--user-ink:#E6EBF1;
+  --placeholder:rgba(230,235,241,.4);
+}
+html[data-estilo="b"]{--font:'Source Sans 3',system-ui,sans-serif;--font-tit:'Lora',Georgia,serif}
+
+/* ---------- Paletas: C Grafito (azul acero, Inter) ---------- */
+html[data-estilo="c"][data-theme="dark"]{
+  --bg:#16191D;--bg2:#1D2126;--bg3:#23282E;--bg4:#2A3037;
+  --border:#2C3239;--border2:#384049;
+  --text:#E7EAEE;--text2:#B3BAC3;--muted:#8A939E;
+  --acc:#9DB8D6;--acc-strong:#3F6587;--acc-ink:#16191D;--acc-soft:rgba(157,184,214,.13);--acc-txt:#A9C2DD;
+  --user-bg:#23282E;--user-ink:#E7EAEE;
+  --placeholder:rgba(231,234,238,.38);
+}
+html[data-estilo="c"][data-theme="light"]{
+  --bg:#EEF0F2;--bg2:#FAFBFC;--bg3:#F2F4F6;--bg4:#E6E9EC;
+  --border:#DADEE3;--border2:#C7CDD4;
+  --text:#1A1E23;--text2:#424A54;--muted:#646E79;
+  --acc:#3F5F82;--acc-strong:#3F5F82;--acc-ink:#FFFFFF;--acc-soft:#E3EAF2;--acc-txt:#34506F;
+  --user-bg:#E6E9EC;--user-ink:#1A1E23;
+  --placeholder:rgba(26,30,35,.45);
+}
+html[data-estilo="c"]{--font:'Inter',system-ui,sans-serif;--font-tit:'Inter',system-ui,sans-serif}
+
+/* ---------- Mapeo de las variables antiguas al acento único ---------- */
+html[data-estilo][data-theme]{
+  --blue:var(--acc-txt);--blue2:var(--acc-strong);
+  --cyan:var(--acc-txt);--cyan2:var(--acc-strong);
+  --purple:var(--acc-txt);--purple2:var(--acc-strong);
+  --grad-agent:var(--acc);--grad-user:var(--acc-strong);--grad-premium:var(--acc-strong);--grad-glow:none;
+  --surface-glass:var(--bg2);--surface-glass-soft:var(--bg);--surface-glass-strong:var(--bg2);
+  --surface-input:var(--bg);--surface-field:var(--bg2);--surface-field-strong:var(--bg2);--surface-solid:var(--bg2);
+  --shadow-glow-blue:none;--shadow-glow-purple:none;
+}
+
+/* ==========================================================================
+   Reglas comunes a los tres estilos: sobrio, sin brillos ni animaciones
+   decorativas, un solo color de acento.
+   ========================================================================== */
+html[data-estilo] body{background-image:none;font-family:var(--font)}
+html[data-estilo] .topbar{background:var(--bg2);backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-estilo] .topbar::after,
+html[data-estilo] .input-area::before,
+html[data-estilo] .msg.agent .bubble::before,
+html[data-estilo] .proceso-bar::before,
+html[data-estilo] .agent-avatar::before,
+html[data-estilo] .agent-avatar::after,
+html[data-estilo] .av.ag::after,
+html[data-estilo] .btn-informe::before,
+html[data-estilo] .s-fill::after{display:none}
+html[data-estilo] .agent-avatar{background:var(--acc);color:var(--acc-ink);box-shadow:none;border-radius:10px;width:38px;height:38px}
+html[data-estilo] .agent-name{background:none;-webkit-text-fill-color:currentColor;color:var(--text);font-family:var(--font-tit);font-weight:600;font-size:1rem}
+html[data-estilo] .agent-sub{font-size:.76rem}
+html[data-estilo][data-theme] .plan-badge{background:var(--acc-soft);color:var(--acc-txt);border-color:transparent;text-shadow:none;font-weight:600}
+html[data-estilo] .status-dot.online{box-shadow:none}
+html[data-estilo] #btnCuenta,html[data-estilo] #btnTema,html[data-estilo] #btnTogglePanel,html[data-estilo] #btnEstilo{
+  background:transparent!important;border-color:transparent!important;border-radius:9px!important}
+html[data-estilo] #btnCuenta:hover,html[data-estilo] #btnTema:hover,html[data-estilo] #btnTogglePanel:hover,html[data-estilo] #btnEstilo:hover{background:var(--bg4)!important}
+
+/* Barra de etapas */
+html[data-estilo] .proceso-bar{background:var(--bg2);backdrop-filter:none}
+html[data-estilo] .paso{animation:none;box-shadow:none;filter:none;transform:none;font-family:var(--font)}
+html[data-estilo] .paso:hover{filter:none;transform:none;background:var(--bg3)}
+html[data-estilo] .paso.ok{color:var(--text2);background:transparent;border-color:var(--border2);box-shadow:none}
+html[data-estilo] .paso.activo{color:var(--acc-txt);border-color:var(--acc);background:var(--acc-soft);box-shadow:none;animation:none;font-weight:600}
+html[data-estilo] .paso.listo{color:var(--acc-txt);border-color:var(--border2);background:transparent;box-shadow:none}
+html[data-estilo] .paso.listo:hover{background:var(--acc-soft);border-color:var(--acc);box-shadow:none}
+html[data-estilo] .paso.bloqueada{background:transparent}
+
+/* Mensajes */
+html[data-estilo] .msg{animation:fadeUp .18s ease both}
+html[data-estilo] .av.ag{background:var(--acc);color:var(--acc-ink);box-shadow:none}
+html[data-estilo] .av.us{background:var(--bg4);color:var(--text2);border-color:transparent}
+html[data-estilo] .msg.agent .bubble{background:var(--bg2);border:1px solid var(--border);box-shadow:none;color:var(--text)}
+html[data-estilo] .msg.user .bubble{background:var(--user-bg);color:var(--user-ink);box-shadow:none}
+html[data-estilo] .msg.user .bubble a{color:inherit}
+html[data-estilo] .bubble{font-size:.92rem;line-height:1.65}
+html[data-estilo] .dots span{background:var(--acc)}
+html[data-estilo] .chip{background:var(--bg2);color:var(--text2);border-color:var(--border2);backdrop-filter:none}
+html[data-estilo] .chip:hover{background:var(--bg2);border-color:var(--acc);color:var(--acc-txt);box-shadow:none;transform:none}
+html[data-estilo] .test-start-chip{background:var(--bg2);box-shadow:none}
+html[data-estilo] .test-start-chip:hover{border-color:var(--acc);background:var(--acc-soft);color:var(--acc-txt);transform:none;box-shadow:none}
+
+/* Caja de escritura */
+html[data-estilo] .input-area{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-estilo] .input-wrap{background:var(--bg2);border:1px solid var(--border2);border-radius:12px}
+html[data-estilo] .input-wrap:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft);background:var(--bg2)}
+html[data-estilo] .btn-send{background:var(--acc);color:var(--acc-ink);box-shadow:none;border-radius:10px}
+html[data-estilo] .btn-send:hover{transform:none;box-shadow:none;filter:brightness(1.07)}
+html[data-estilo] .btn-send:disabled{background:var(--bg4);color:var(--muted)}
+html[data-estilo] .btn-mic{background:var(--bg2);border:1px solid var(--border2);border-radius:10px;color:var(--text2)}
+html[data-estilo] .btn-mic:hover{color:var(--acc-txt);background:var(--bg3)}
+
+/* Botón de informe final: discreto, sin morado */
+html[data-estilo] .btn-informe{background:var(--bg2);border:1px solid var(--border2);color:var(--acc-txt);box-shadow:none;border-radius:10px}
+html[data-estilo] .btn-informe:hover{background:var(--acc-soft);border-color:var(--acc);box-shadow:none;transform:none}
+
+/* Panel lateral */
+html[data-estilo] .side{background:var(--bg2);backdrop-filter:none}
+html[data-estilo] .s-sec{padding:16px 18px}
+html[data-estilo] .s-lbl,html[data-estilo] .qt-lbl{text-transform:none;letter-spacing:0;font-size:.84rem;font-weight:600;color:var(--text);font-family:var(--font-tit)}
+html[data-estilo] .s-row{font-size:.82rem}
+html[data-estilo] .s-track{background:var(--bg4)}
+html[data-estilo] .fill-hi{background:var(--green)}
+html[data-estilo] .fill-mid{background:var(--amber)}
+html[data-estilo] .fill-lo{background:var(--red)}
+html[data-estilo] .qt-btn{background:var(--bg2);border-color:var(--border2);font-size:.82rem}
+html[data-estilo] .qt-btn:hover{background:var(--bg3);border-color:var(--acc);color:var(--acc-txt);transform:none}
+html[data-estilo] .mem-item::before{color:var(--acc-txt)}
+
+/* ==========================================================================
+   A — Sereno: ruta del proceso vertical a la izquierda (escritorio) y
+   conversación en una columna centrada, sin burbuja para el agente.
+   ========================================================================== */
+html[data-estilo="a"] .chat-body{padding:28px max(20px,calc((100% - 760px)/2)) 12px;gap:18px}
+html[data-estilo="a"] .input-area{padding:10px max(16px,calc((100% - 760px)/2)) 14px}
+html[data-estilo="a"] .btn-informe-wrap{padding:10px max(16px,calc((100% - 760px)/2)) 0}
+html[data-estilo="a"] .msg.agent .bubble{background:transparent;border-color:transparent;padding:4px 2px}
+html[data-estilo="a"] .msg.user .bubble{border-radius:14px 14px 4px 14px}
+html[data-estilo="a"] .chip{border-radius:999px}
+@media(min-width:721px){
+  html[data-estilo="a"] .layout{flex-direction:row-reverse}
+  html[data-estilo="a"] .side{width:284px;border-left:0;border-right:1px solid var(--border)}
+  html[data-estilo="a"] .side.colapsado{border-right-color:transparent}
+  html[data-estilo="a"] .side .proceso-bar{display:flex;flex-direction:column;align-items:stretch;height:auto;
+    padding:18px 14px 14px;border-bottom:1px solid var(--border);overflow:visible;flex-shrink:0;background:transparent}
+  html[data-estilo="a"] .side .proceso-bar::before{content:"Tu proceso";display:block;position:static;transform:none;
+    height:auto;background:none;font-size:.84rem;font-weight:600;color:var(--text);margin:0 4px 8px}
+  html[data-estilo="a"] .side .paso-sep{display:none}
+  html[data-estilo="a"] .side .paso{border:0;border-radius:8px;background:transparent;padding:10px 10px 10px 38px;
+    font-size:.88rem;white-space:normal;color:var(--text2)}
+  html[data-estilo="a"] .side .paso .atdc-ico,html[data-estilo="a"] .side .paso svg{display:none}
+  html[data-estilo="a"] .side .paso::before{content:"";position:absolute;left:11px;top:50%;width:16px;height:16px;
+    margin-top:-8px;border-radius:50%;border:2px solid var(--border2);background:var(--bg2);box-sizing:border-box}
+  html[data-estilo="a"] .side .paso::after{content:"";position:absolute;left:18px;top:calc(50% + 10px);
+    bottom:calc(-50% + 10px);width:2px;background:var(--border)}
+  html[data-estilo="a"] .side .paso:last-child::after{display:none}
+  html[data-estilo="a"] .side .paso.ok{color:var(--text)}
+  html[data-estilo="a"] .side .paso.ok::before{background:var(--acc);border-color:var(--acc)}
+  html[data-estilo="a"] .side .paso.ok::after{background:var(--acc)}
+  html[data-estilo="a"] .side .paso.activo{background:var(--acc-soft);color:var(--acc-txt)}
+  html[data-estilo="a"] .side .paso.activo::before{border-color:var(--acc);background:var(--bg2);box-shadow:inset 0 0 0 3px var(--bg2),inset 0 0 0 8px var(--acc)}
+  html[data-estilo="a"] .side .paso.listo{color:var(--acc-txt)}
+  html[data-estilo="a"] .side .paso:hover{background:var(--bg3)}
+}
+
+/* ==========================================================================
+   B — Escritorio de consultoría: etapas como pestañas, expediente ancho a
+   la derecha, títulos con serif.
+   ========================================================================== */
+html[data-estilo="b"] .topbar{height:60px;padding:0 22px}
+html[data-estilo="b"] .proceso-bar{height:46px;padding:0 18px;gap:2px;align-items:stretch}
+html[data-estilo="b"] .paso-sep{display:none}
+html[data-estilo="b"] .paso{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;
+  padding:0 14px;font-size:.88rem;color:var(--text2);align-self:stretch}
+html[data-estilo="b"] .paso:hover{background:transparent;color:var(--text)}
+html[data-estilo="b"] .paso.ok{border-color:transparent;border-bottom-color:transparent;color:var(--text2)}
+html[data-estilo="b"] .paso.activo{background:transparent;border-color:transparent;border-bottom-color:var(--acc);color:var(--acc-txt)}
+html[data-estilo="b"] .paso.listo{border-color:transparent;color:var(--acc-txt)}
+html[data-estilo="b"] .paso.listo:hover{background:transparent;border-color:transparent;border-bottom-color:var(--border2)}
+html[data-estilo="b"] .chat-body{padding:28px 40px 12px;gap:18px}
+html[data-estilo="b"] .input-area{background:var(--bg2);border-top:1px solid var(--border);padding:14px 40px 16px}
+html[data-estilo="b"] .btn-informe-wrap{padding:10px 40px 0}
+html[data-estilo="b"] .av.ag{border-radius:8px}
+html[data-estilo="b"] .msg.agent .bubble{background:transparent;border-color:transparent;padding:4px 2px}
+html[data-estilo="b"] .msg.user .bubble{border-radius:10px}
+html[data-estilo="b"] .chip{border-radius:8px}
+html[data-estilo="b"] .input-wrap{border-radius:10px;background:var(--bg3)}
+html[data-estilo="b"] .s-lbl{font-size:.98rem}
+@media(min-width:721px){
+  html[data-estilo="b"] .side{width:340px}
+  html[data-estilo="b"] .s-sec{padding:18px 24px}
+}
+@media(max-width:720px){
+  html[data-estilo="b"] .chat-body{padding:16px 14px}
+  html[data-estilo="b"] .input-area{padding:10px 12px}
+  html[data-estilo="b"] .btn-informe-wrap{padding:8px 12px 0}
+  html[data-estilo="b"] .topbar{padding:0 10px}
+}
+
+/* ==========================================================================
+   C — Grafito: oscuro sobrio por defecto, cabecera fina, etapas compactas
+   y conversación centrada.
+   ========================================================================== */
+html[data-estilo="c"] .topbar{height:54px}
+html[data-estilo="c"] .agent-avatar{border-radius:9px;width:34px;height:34px}
+html[data-estilo="c"] .proceso-bar{height:42px;border-bottom:1px solid var(--border)}
+html[data-estilo="c"] .paso{border-radius:7px;padding:4px 11px;font-size:.78rem}
+html[data-estilo="c"] .paso-sep{color:var(--border2);margin:0 2px}
+html[data-estilo="c"] .chat-body{padding:28px max(20px,calc((100% - 740px)/2)) 12px;gap:18px}
+html[data-estilo="c"] .input-area{padding:10px max(16px,calc((100% - 740px)/2)) 14px}
+html[data-estilo="c"] .btn-informe-wrap{padding:10px max(16px,calc((100% - 740px)/2)) 0}
+html[data-estilo="c"] .av.ag{border-radius:7px;width:28px;height:28px}
+html[data-estilo="c"] .msg.agent .bubble{background:transparent;border-color:transparent;padding:2px 2px}
+html[data-estilo="c"] .msg.user .bubble{border:1px solid var(--border);border-radius:12px}
+html[data-estilo="c"] .chip{border-radius:8px}
+@media(min-width:721px){ html[data-estilo="c"] .side{width:300px} }
+
+/* ==========================================================================
+   Selector «Estilo de pantalla»
+   ========================================================================== */
+.estilo-menu{position:fixed;z-index:80;width:300px;background:var(--bg2);border:1px solid var(--border2);
+  border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:8px;display:none;font-family:var(--font)}
+.estilo-menu.abierto{display:block}
+.estilo-menu h3{font-size:.86rem;font-weight:600;color:var(--text);padding:6px 8px 8px}
+.estilo-op{display:grid;grid-template-columns:34px 1fr 18px;gap:10px;align-items:center;width:100%;text-align:left;
+  background:none;border:0;border-radius:9px;padding:9px 8px;cursor:pointer;color:var(--text);font:inherit}
+.estilo-op:hover,.estilo-op:focus-visible{background:var(--bg3);outline:none}
+.estilo-op .mu{width:34px;height:26px;border-radius:6px;border:1px solid var(--border2);overflow:hidden;display:flex}
+.estilo-op .mu i{display:block;height:100%}
+.estilo-op b{display:block;font-size:.88rem;font-weight:600}
+.estilo-op span{display:block;font-size:.76rem;color:var(--muted);line-height:1.35}
+.estilo-op .ok{color:var(--acc-txt,#2563eb);visibility:hidden}
+.estilo-op[aria-checked="true"] .ok{visibility:visible}
+.estilo-menu p{font-size:.74rem;color:var(--muted);padding:6px 8px 4px;line-height:1.4}

@@ -40,6 +40,11 @@
       var tema = guardado || ((window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark');
       document.documentElement.setAttribute('data-theme', tema);
     } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }
+    /* Estilo de pantalla elegido por el participante (A Sereno por defecto) */
+    try {
+      var est = localStorage.getItem('atdc_estilo');
+      document.documentElement.setAttribute('data-estilo', (est === 'b' || est === 'c') ? est : 'a');
+    } catch (e) { document.documentElement.setAttribute('data-estilo', 'a'); }
   })();
 </script>
 <title>ATDC — Agente de Transición y Desarrollo de Carrera</title>
@@ -49,7 +54,7 @@
 <!-- Dominio canónico: outplacement.atdc.app -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@400;600;700&family=DM+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;600;700&family=Lora:wght@500;600&display=swap" rel="stylesheet">
 <style>
   textarea,input,select{font-family:inherit}   /* SIM-PREMIUM: sin letra de máquina de escribir en los cuadros de texto */
   /* ================================================================
@@ -1451,6 +1456,7 @@
   body.auth-pendiente > .proceso-bar,
   body.auth-pendiente > .layout { visibility: hidden !important; }
 </style>
+<link rel="stylesheet" href="/estilos-app.css">
 </head>
 <body class="auth-pendiente">
 
@@ -9284,5 +9290,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+<script src="/estilos-app.js"></script>
 </body>
 </html>
