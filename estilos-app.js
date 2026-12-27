@@ -1,6 +1,6 @@
 /* ==========================================================================
    Selector «Estilo de pantalla» de la app del participante.
-   - A Sereno (por defecto), B Escritorio de consultoría, C Grafito.
+   - A Sereno (por defecto), B Escritorio de consultoría, C Compacto.
    - Se guarda por navegador en localStorage `atdc_estilo`.
    - El atributo data-estilo se aplica antes de pintar (script del <head>);
      este archivo agrega el botón en la cabecera, el menú y, en el estilo A,
@@ -9,14 +9,10 @@
 (function () {
   var CLAVE = 'atdc_estilo';
   var ESTILOS = [
-    { id: 'a', nombre: 'Sereno', desc: 'Tu proceso paso a paso a la izquierda y la conversación al centro.',
-      mu: ['#FFFFFF', '#F6F7F9', '#0F5C66'] },
-    { id: 'b', nombre: 'Escritorio', desc: 'Etapas como pestañas y tu información a la derecha.',
-      mu: ['#FFFFFF', '#F3F4F6', '#1F3A5F'] },
-    { id: 'c', nombre: 'Grafito', desc: 'Oscuro y sobrio, con un resumen compacto a la derecha.',
-      mu: ['#1D2126', '#16191D', '#9DB8D6'] }
-  ];
-  var ICONO = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+    { id: 'a', nombre: 'Sereno', desc: 'Tu proceso paso a paso a la izquierda y la conversación al centro.' },
+    { id: 'b', nombre: 'Escritorio', desc: 'Etapas como pestañas y tu información en un panel ancho a la derecha.' },
+    { id: 'c', nombre: 'Compacto', desc: 'Cabecera y etapas más finas, para ver más conversación.' }
+  ];  var ICONO = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect>' +
     '<path d="M9 3v18M9 9h12"></path></svg>';
   var CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
@@ -97,8 +93,7 @@
     var html = '<h3>Estilo de pantalla</h3>';
     ESTILOS.forEach(function (s) {
       html += '<button type="button" class="estilo-op" role="menuitemradio" data-e="' + s.id + '">' +
-        '<span class="mu"><i style="width:30%;background:' + s.mu[0] + '"></i><i style="width:55%;background:' + s.mu[1] +
-        '"></i><i style="width:15%;background:' + s.mu[2] + '"></i></span>' +
+        '<span class="mu mu-' + s.id + '"></span>' +
         '<span><b>' + s.nombre + '</b><span>' + s.desc + '</span></span><span class="ok">' + CHECK + '</span></button>';
     });
     html += '<p>Cada estilo tiene versión clara y oscura con el botón de tema. Tu elección queda guardada en este navegador.</p>';
